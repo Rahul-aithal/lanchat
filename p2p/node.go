@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 )
@@ -132,6 +133,8 @@ type Node struct {
 	done      chan struct{}
 	closeOnce sync.Once
 
+	sent, recv atomic.Uint64 // network bytes, TCP + UDP
+
 	mu      sync.Mutex
 	nick    string
 	peers   map[string]*peer
@@ -200,6 +203,27 @@ func (n *Node) Done() <-chan struct{} { return n.done }
 func (n *Node) ID() string            { return n.id }
 func (n *Node) TCPPort() int          { return n.tcpPort }
 func (n *Node) RoomTag() string       { return n.box.tag }
+
+// Traffic returns the total bytes sent and received over the network.
+func (n *Node) Traffic() (sent, recv uint64) { return n.sent.Load(), n.recv.Load() }
+
+// countConn tallies TCP bytes for Traffic.
+type countConn struct {
+	net.Conn
+	n *Node
+}
+
+func (c *countConn) Read(b []byte) (int, error) {
+	k, err := c.Conn.Read(b)
+	c.n.recv.Add(uint64(k))
+	return k, err
+}
+
+func (c *countConn) Write(b []byte) (int, error) {
+	k, err := c.Conn.Write(b)
+	c.n.sent.Add(uint64(k))
+	return k, err
+}
 
 func (n *Node) Nick() string {
 	n.mu.Lock()
@@ -404,6 +428,7 @@ func (n *Node) handshake(conn net.Conn, outbound bool) (*peer, error) {
 		tc.SetKeepAlive(true)
 		tc.SetKeepAlivePeriod(15 * time.Second)
 	}
+	conn = &countConn{Conn: conn, n: n}
 	conn.SetDeadline(time.Now().Add(handshakeTimeout))
 	if err := writeFrame(conn, n.frame(wire{T: "hello", V: protoVersion, ID: n.id, Nick: n.Nick(), Port: n.tcpPort})); err != nil {
 		return fail(err)
@@ -672,7 +697,9 @@ func (n *Node) beaconLoop() {
 	for {
 		b, _ := json.Marshal(beacon{App: appName, V: protoVersion, ID: n.id, Nick: n.Nick(), Port: n.tcpPort, Room: n.box.tag})
 		for _, ip := range broadcastAddrs() {
-			n.udp.WriteToUDP(b, &net.UDPAddr{IP: ip, Port: n.cfg.Port})
+			if w, err := n.udp.WriteToUDP(b, &net.UDPAddr{IP: ip, Port: n.cfg.Port}); err == nil {
+				n.sent.Add(uint64(w))
+			}
 		}
 		select {
 		case <-n.done:
@@ -693,6 +720,7 @@ func (n *Node) recvLoop() {
 			time.Sleep(50 * time.Millisecond)
 			continue
 		}
+		n.recv.Add(uint64(sz))
 		var b beacon
 		if json.Unmarshal(buf[:sz], &b) != nil || b.App != appName || b.Room != n.box.tag || b.Port <= 0 || b.Port > 65535 {
 			continue

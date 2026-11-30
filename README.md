@@ -75,6 +75,7 @@ If you join a network Windows has marked *Public*, tick that box too, or set the
 | `/copy [n] [all]` | copy message `#n` (default: latest from someone else). Copies only the code blocks unless you add `all` |
 | `/save [n] [path]` | save message / shared file to disk (never overwrites an existing file) |
 | `/expand [n]` | show a long code block in full |
+| `/stats` | show CPU, memory and network usage (also shown live in the sidebar) |
 | `/nick <name>`, `/peers`, `/connect <ip[:port]>`, `/clear`, `/quit` | |
 
 Start a message with `//` to send a literal `/`.

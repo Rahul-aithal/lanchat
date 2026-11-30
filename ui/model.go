@@ -17,6 +17,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/Rahul-aithal/lanchat/p2p"
+	"github.com/Rahul-aithal/lanchat/usage"
 )
 
 const (
@@ -27,6 +28,8 @@ const (
 	// of a paste (terminals without bracketed paste, e.g. Windows) and becomes
 	// a newline instead of sending half the snippet.
 	enterDelay = 15 * time.Millisecond
+	// How often the resource usage panel refreshes.
+	usageInterval = 2 * time.Second
 )
 
 type entryKind int
@@ -50,6 +53,12 @@ type entry struct {
 
 type sendTick struct{ seq int }
 
+type usageTick struct{}
+
+func tickUsage() tea.Cmd {
+	return tea.Tick(usageInterval, func(time.Time) tea.Msg { return usageTick{} })
+}
+
 type Model struct {
 	node     *p2p.Node
 	roomDesc string
@@ -66,6 +75,9 @@ type Model struct {
 	keySeq       int
 	pendingEnter bool
 	quitting     bool
+
+	sampler *usage.Sampler
+	usage   usage.Snapshot
 }
 
 func New(node *p2p.Node, room string) *Model {
@@ -84,7 +96,8 @@ func New(node *p2p.Node, room string) *Model {
 	if room != "" {
 		desc = accent.Render("private #" + node.RoomTag()[:6])
 	}
-	m := &Model{node: node, roomDesc: desc, ta: ta, nextIdx: 1}
+	m := &Model{node: node, roomDesc: desc, ta: ta, nextIdx: 1, sampler: usage.NewSampler()}
+	m.usage = m.sampler.Sample()
 	m.sys("Welcome to lanchat! Others on this Wi-Fi running lanchat with the same room appear automatically.")
 	if addrs := node.LocalAddrs(); len(addrs) > 0 {
 		m.sys("Your address: " + strings.Join(addrs, ", ") + "  (others can /connect to it if discovery is blocked)")
@@ -97,7 +110,7 @@ func New(node *p2p.Node, room string) *Model {
 }
 
 func (m *Model) Init() tea.Cmd {
-	return tea.Batch(textarea.Blink, tea.SetWindowTitle("lanchat"))
+	return tea.Batch(textarea.Blink, tea.SetWindowTitle("lanchat"), tickUsage())
 }
 
 // ---- entries ----
@@ -237,6 +250,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case p2p.Event:
 		m.handleEvent(msg)
 		return m, nil
+
+	case usageTick:
+		m.usage = m.sampler.Sample()
+		return m, tickUsage()
 
 	case sendTick:
 		if m.pendingEnter && msg.seq == m.keySeq {
@@ -409,6 +426,8 @@ func (m *Model) submit(raw string) tea.Cmd {
 		e.expanded = !e.expanded
 		e.cache = ""
 		m.refresh()
+	case "/stats", "/usage":
+		m.stats()
 	case "/clear":
 		m.entries = nil
 		m.refresh()
@@ -492,6 +511,27 @@ func (m *Model) save(idxArg, path string) {
 	m.sys(fmt.Sprintf("saved #%d to %s", e.idx, abs))
 }
 
+func (m *Model) stats() {
+	u := m.usage
+	sent, recv := m.node.Traffic()
+	m.sys(fmt.Sprintf("usage: cpu %.1f%% (%s total) · memory %s · network sent %s, received %s · %d goroutines · up %s",
+		u.CPU, u.CPUTime.Round(time.Millisecond), humanSize(int(u.Mem)), humanSize(int(sent)), humanSize(int(recv)),
+		u.Goroutines, u.Uptime.Round(time.Second)))
+}
+
+// usageLines is the compact resource summary shown in the sidebar.
+func (m *Model) usageLines() []string {
+	sent, recv := m.node.Traffic()
+	row := func(k, v string) string { return dimStyle.Render(fmt.Sprintf("%-5s", k)) + v }
+	return []string{
+		accent.Render("Usage"),
+		row("cpu", fmt.Sprintf("%.1f%%", m.usage.CPU)),
+		row("mem", humanSize(int(m.usage.Mem))),
+		row("sent", humanSize(int(sent))),
+		row("recv", humanSize(int(recv))),
+	}
+}
+
 func (m *Model) help() {
 	for _, l := range []string{
 		"enter send · ctrl+j / alt+enter newline · ctrl+v paste from clipboard · esc clear input",
@@ -503,6 +543,7 @@ func (m *Model) help() {
 		"/expand [n]         show/hide all of a long code block",
 		"/nick <name>        change your name",
 		"/peers              list connected people",
+		"/stats              show CPU, memory and network usage",
 		"/connect <ip:port>  connect manually if auto-discovery is blocked",
 		"/clear · /quit      clear screen · exit",
 		"Messages are numbered #n; select text with the mouse to copy it too.",
@@ -521,6 +562,9 @@ func (m *Model) View() string {
 		return "starting…"
 	}
 	online := fmt.Sprintf("%d online", len(m.peers))
+	if !m.showSidebar() { // no room for the usage panel: summarize in the header
+		online += fmt.Sprintf(" │ cpu %.1f%% mem %s", m.usage.CPU, humanSize(int(m.usage.Mem)))
+	}
 	header := fmt.Sprintf(" %s │ room: %s │ you: %s │ %s ",
 		accent.Render("lanchat"), m.roomDesc, nickStyle(m.node.ID()).Render(m.node.Nick()), online)
 	header = headerStyle.Width(m.w).Render(ansi.Truncate(header, m.w, "…"))
@@ -541,8 +585,23 @@ func (m *Model) sidebar() string {
 	for _, p := range m.peers {
 		lines = append(lines, nickStyle(p.ID).Render(ansi.Truncate(p.Nick, inner, "…")))
 	}
-	if len(lines) > m.vp.Height {
-		lines = append(lines[:m.vp.Height-1], dimStyle.Render(fmt.Sprintf("+%d more", len(lines)-m.vp.Height+1)))
+	// Usage sits at the bottom of the sidebar when there's room for it.
+	var bottom []string
+	if u := m.usageLines(); m.vp.Height >= len(u)+4 {
+		bottom = u
+	}
+	room := m.vp.Height - len(bottom)
+	if len(bottom) > 0 {
+		room-- // blank line above the usage panel
+	}
+	if len(lines) > room {
+		lines = append(lines[:room-1], dimStyle.Render(fmt.Sprintf("+%d more", len(lines)-room+1)))
+	}
+	if len(bottom) > 0 {
+		for len(lines) < room+1 {
+			lines = append(lines, "")
+		}
+		lines = append(lines, bottom...)
 	}
 	return lipgloss.NewStyle().
 		Width(inner).Height(m.vp.Height).
