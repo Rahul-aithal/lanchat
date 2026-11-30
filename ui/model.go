@@ -38,6 +38,7 @@ const (
 	kindChat entryKind = iota
 	kindSys
 	kindErr
+	kindNotice
 )
 
 type entry struct {
@@ -54,6 +55,10 @@ type entry struct {
 type sendTick struct{ seq int }
 
 type usageTick struct{}
+
+// Notice is a message from outside the chat (e.g. "update available") shown
+// as a highlighted system line.
+type Notice string
 
 func tickUsage() tea.Cmd {
 	return tea.Tick(usageInterval, func(time.Time) tea.Msg { return usageTick{} })
@@ -249,6 +254,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case p2p.Event:
 		m.handleEvent(msg)
+		return m, nil
+
+	case Notice:
+		m.add(&entry{kind: kindNotice, text: sanitize(string(msg))})
 		return m, nil
 
 	case usageTick:

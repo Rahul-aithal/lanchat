@@ -2,16 +2,19 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"flag"
 	"fmt"
 	"os"
 	"os/user"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/term"
 
 	"github.com/Rahul-aithal/lanchat/p2p"
+	"github.com/Rahul-aithal/lanchat/selfupdate"
 	"github.com/Rahul-aithal/lanchat/ui"
 )
 
@@ -69,6 +72,25 @@ func fail(err error, pause bool) {
 	os.Exit(1)
 }
 
+func runUpdate() error {
+	ctx := context.Background()
+	fmt.Println("Checking for updates…")
+	tag, err := selfupdate.Latest(ctx)
+	if err != nil {
+		return err
+	}
+	if selfupdate.IsRelease(version) && !selfupdate.Newer(tag, version) {
+		fmt.Printf("lanchat %s is the latest version.\n", version)
+		return nil
+	}
+	fmt.Printf("Downloading lanchat %s (%s)…\n", tag, selfupdate.AssetName())
+	if err := selfupdate.Update(ctx, tag); err != nil {
+		return err
+	}
+	fmt.Printf("Updated to lanchat %s. Run lanchat to start it.\n", tag)
+	return nil
+}
+
 func main() {
 	nick := flag.String("nick", defaultNick(), "your display name")
 	envRoom, envSet := os.LookupEnv("LANCHAT_ROOM")
@@ -77,10 +99,20 @@ func main() {
 	listen := flag.Int("listen", 0, "TCP port to accept connections on (default: same as -port, or random if busy)")
 	connect := flag.String("connect", "", "comma-separated ip[:port] list to connect to directly")
 	showVersion := flag.Bool("version", false, "print version and exit")
+	update := flag.Bool("update", false, "download and install the latest version, then exit")
+	noCheck := flag.Bool("no-update-check", false, "don't check GitHub for a newer version at startup")
 	flag.Parse()
 
 	if *showVersion {
 		fmt.Println("lanchat", version)
+		return
+	}
+	selfupdate.Cleanup()
+	if *update {
+		if err := runUpdate(); err != nil {
+			fmt.Fprintln(os.Stderr, "lanchat: update failed:", err)
+			os.Exit(1)
+		}
 		return
 	}
 	set := map[string]bool{}
@@ -104,6 +136,16 @@ func main() {
 			}
 		}
 	}()
+	if !*noCheck {
+		go func() {
+			// Often there's no internet on a hotspot; stay quiet if so.
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			if tag, err := selfupdate.Latest(ctx); err == nil && selfupdate.Newer(tag, version) {
+				prog.Send(ui.Notice(fmt.Sprintf("lanchat %s is available (you have %s). Quit and run: lanchat --update", tag, version)))
+			}
+		}()
+	}
 	for _, addr := range strings.Split(*connect, ",") {
 		if addr = strings.TrimSpace(addr); addr != "" {
 			node.Connect(addr)

@@ -50,7 +50,21 @@ lanchat --room our-secret --nick alice
 lanchat --room ""                       # public room, no prompt
 ```
 
-Flags: `--nick name`, `--room pw` (or env `LANCHAT_ROOM`), `--port 7531`, `--connect ip:port`, `--version`.
+Flags: `--nick name`, `--room pw` (or env `LANCHAT_ROOM`), `--port 7531`, `--connect ip:port`, `--version`,
+`--update`, `--no-update-check`.
+
+## Updating
+
+lanchat checks for a new version when it starts (quietly skipped when there's no internet) and
+shows a notice in the chat. To update, quit and run:
+
+```sh
+lanchat --update
+```
+
+It downloads the build for your system, verifies it against the release checksums, and replaces
+itself. If lanchat is installed in a system folder, run it with `sudo` (or as administrator on
+Windows). Re-running the install command also updates it.
 
 **macOS (manual download):** the binary is unsigned, so the first time run
 `chmod +x ./lanchat-darwin-* && xattr -d com.apple.quarantine ./lanchat-darwin-*`

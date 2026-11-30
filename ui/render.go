@@ -181,6 +181,8 @@ func (e *entry) render(width int) string {
 		out = sysStyle.Render(ansi.Wrap("── "+e.text, width, ""))
 	case kindErr:
 		out = errStyle.Render(ansi.Wrap("!! "+e.text, width, ""))
+	case kindNotice:
+		out = warnStyle.Bold(true).Render(ansi.Wrap("★ "+e.text, width, ""))
 	case kindChat:
 		m := e.msg
 		prefix := dimStyle.Render(fmt.Sprintf("#%d %s ", e.idx, time.UnixMilli(m.Time).Format("15:04"))) +
