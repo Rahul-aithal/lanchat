@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"runtime/debug"
 
 	"golang.org/x/crypto/scrypt"
 )
@@ -27,6 +28,9 @@ type box struct {
 
 func newBox(room string) (*box, error) {
 	key, err := scrypt.Key([]byte("lanchat-room:"+room), []byte("lanchat-v1"), 1<<15, 8, 1, 32)
+	// scrypt deliberately needs 32 MB to slow down password guessing. It's
+	// garbage now, so hand it back to the OS instead of carrying it around.
+	debug.FreeOSMemory()
 	if err != nil {
 		return nil, err
 	}
