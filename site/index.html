@@ -6,47 +6,57 @@
 <title>lanchat: chat with everyone on your Wi-Fi</title>
 <meta name="description" content="Serverless, encrypted terminal chat for everyone on the same Wi-Fi or hotspot. Share code, files and tokens. One file, no install.">
 <style>
-  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --fg:#e6edf3; --dim:#8b949e; --accent:#3fb950; }
+  :root { --bg:#0d1117; --panel:#161b22; --line:#2a313c; --fg:#e6edf3; --dim:#9aa4af; --accent:#2ea043; --accent-hover:#3fb950; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:56px 20px 40px; }
-  h1 { font:700 44px/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:0 0 8px; }
-  h1 span { color:var(--accent); }
-  h2 { font-size:20px; margin:40px 0 12px; }
-  .lead { color:var(--dim); font-size:19px; margin:0 0 28px; }
-  .btn { display:inline-block; background:var(--accent); color:#04120a; font-weight:700; padding:12px 22px; border-radius:8px; text-decoration:none; }
-  .btn:hover { filter:brightness(1.1); }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:720px; margin:0 auto; padding:72px 24px 48px; }
+  h1 { font-size:44px; font-weight:700; letter-spacing:-0.02em; line-height:1.1; margin:0 0 12px; }
+  h2 { font-size:20px; font-weight:600; letter-spacing:-0.01em; margin:48px 0 14px; }
+  .lead { color:var(--dim); font-size:18px; margin:0 0 32px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; background:var(--accent); color:#fff; font-weight:600; font-size:16px; padding:12px 24px; border-radius:10px; text-decoration:none; transition:background .15s, transform .15s; }
+  .btn:hover { background:var(--accent-hover); }
+  .btn:active { transform:translateY(1px); }
+  .btn svg { width:18px; height:18px; }
   .small { color:var(--dim); font-size:14px; }
-  a { color:#58a6ff; }
-  .cmd { display:flex; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:8px; margin:8px 0 16px; }
-  .cmd code { flex:1; padding:12px 14px; overflow-x:auto; white-space:nowrap; font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
-  .cmd button { background:none; border:0; border-left:1px solid var(--line); color:var(--dim); padding:12px 14px; cursor:pointer; font:inherit; font-size:14px; }
-  .cmd button:hover { color:var(--fg); }
+  a { color:#58a6ff; text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .btn:hover { text-decoration:none; }
+  .label { color:var(--dim); font-size:14px; margin-top:16px; }
+  .cmd { display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 6px 6px 16px; margin:6px 0 0; }
+  .cmd code { flex:1; overflow-x:auto; white-space:nowrap; font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--fg); }
+  .cmd button { flex:none; background:transparent; border:1px solid var(--line); color:var(--fg); padding:6px 14px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; transition:background .15s, border-color .15s; }
+  .cmd button:hover { background:#21262d; border-color:#3d444d; }
+  .cmd button.done { color:var(--accent-hover); border-color:var(--accent); }
   table { width:100%; border-collapse:collapse; font-size:15px; }
-  td { padding:8px 4px; border-bottom:1px solid var(--line); }
+  td { padding:12px 4px; border-bottom:1px solid var(--line); }
+  td:first-child { font-weight:600; width:120px; }
+  td a { display:inline-block; margin:3px 6px 3px 0; padding:6px 14px; border:1px solid var(--line); border-radius:8px; color:var(--fg); font-size:14px; font-weight:500; transition:background .15s, border-color .15s; }
+  td a:hover { background:#21262d; border-color:#3d444d; text-decoration:none; }
   ul { padding-left:20px; }
-  footer { margin-top:48px; color:var(--dim); font-size:14px; }
+  li { margin:4px 0; }
+  p code, li code { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:1px 6px; font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--line); color:var(--dim); font-size:14px; }
 </style>
 </head>
 <body>
 <main>
-  <h1><span>&gt;</span> lanchat</h1>
+  <h1>lanchat</h1>
   <p class="lead">Chat with everyone on the same Wi-Fi or hotspot, right in your terminal. No server, no account, no install. Share code, files and tokens, end-to-end encrypted with a room password.</p>
 
-  <a class="btn" id="dl" href="https://github.com/Rahul-aithal/lanchat/releases/latest">Download lanchat</a>
+  <a class="btn" id="dl" href="https://github.com/Rahul-aithal/lanchat/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span>Download lanchat</span></a>
   <p class="small" id="dlnote">Download it, then double-click it or run it from a terminal.</p>
 
   <h2>Install with one command</h2>
-  <div class="small">Linux / macOS</div>
+  <div class="label">Linux / macOS</div>
   <div class="cmd"><code>curl -fsSL https://lanchat.devaithal.tech/install.sh | sh</code><button>Copy</button></div>
-  <div class="small">Windows (PowerShell)</div>
+  <div class="label">Windows (PowerShell)</div>
   <div class="cmd"><code>irm https://lanchat.devaithal.tech/install.ps1 | iex</code><button>Copy</button></div>
 
   <h2>All downloads</h2>
   <table>
-    <tr><td>Windows</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-amd64.exe">x64</a> · <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-arm64.exe">ARM</a></td></tr>
-    <tr><td>macOS</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-arm64">Apple Silicon (M1 and later)</a> · <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-amd64">Intel</a></td></tr>
-    <tr><td>Linux</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-amd64">x86-64</a> · <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-arm64">ARM64 (Raspberry Pi)</a></td></tr>
+    <tr><td>Windows</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-amd64.exe">x64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-arm64.exe">ARM</a></td></tr>
+    <tr><td>macOS</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-arm64">Apple Silicon (M1 and later)</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-amd64">Intel</a></td></tr>
+    <tr><td>Linux</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-amd64">x86-64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-arm64">ARM64 (Raspberry Pi)</a></td></tr>
   </table>
   <p class="small">Verify downloads with <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/checksums.txt">checksums.txt</a>.</p>
 
@@ -71,11 +81,11 @@
   else if (/Linux/i.test(plat + ua) && !/Android/i.test(ua)) { file = arm ? "lanchat-linux-arm64" : "lanchat-linux-amd64"; name = "Linux"; }
   if (file) {
     const a = document.getElementById("dl");
-    a.href = base + file; a.textContent = "Download for " + name;
+    a.href = base + file; a.querySelector("span").textContent = "Download for " + name;
     document.getElementById("dlnote").innerHTML = (name === "Windows" ? "Double-click it" : "Make it executable (<code>chmod +x " + file + "</code>) and run it") + ". Other systems are listed below.";
   }
   document.querySelectorAll(".cmd button").forEach(b => b.onclick = () => {
-    navigator.clipboard.writeText(b.previousElementSibling.textContent).then(() => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); });
+    navigator.clipboard.writeText(b.previousElementSibling.textContent).then(() => { b.textContent = "Copied"; b.classList.add("done"); setTimeout(() => { b.textContent = "Copy"; b.classList.remove("done"); }, 1500); });
   });
 </script>
 </body>
