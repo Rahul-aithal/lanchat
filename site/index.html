@@ -65,7 +65,13 @@
     <li>Run <code>lanchat</code>, then type your name and a room password.</li>
     <li>Everyone on the same network who uses the same password joins the same encrypted room automatically.</li>
     <li>Paste code with <code>```</code> blocks for highlighting. Use <code>/send file</code>, <code>/copy</code> and <code>/save</code>, or <code>/help</code> for everything else.</li>
+    <li>Type <code>/stats</code> to see lanchat's CPU, memory and network usage. Wide terminals also show it live in the sidebar.</li>
   </ul>
+
+  <h2>Updating</h2>
+  <p>lanchat tells you in the chat when a new version is out. Quit, then run:</p>
+  <div class="cmd"><code>lanchat --update</code><button>Copy</button></div>
+  <p class="small">It downloads the right file for your computer, checks it against the release checksums, and replaces itself. Running the install command again works too. Versions older than 1.2.0 can't update themselves, so reinstall those once.</p>
   <p class="small"><b>macOS:</b> if a downloaded file won't open, run <code>chmod +x lanchat-darwin-* &amp;&amp; xattr -d com.apple.quarantine lanchat-darwin-*</code>. The install command does this for you.<br>
   <b>Windows:</b> allow lanchat on <i>Private networks</i> when the firewall asks.</p>
 
