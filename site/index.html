@@ -90,9 +90,40 @@
     a.href = base + file; a.querySelector("span").textContent = "Download for " + name;
     document.getElementById("dlnote").innerHTML = (name === "Windows" ? "Double-click it" : "Make it executable (<code>chmod +x " + file + "</code>) and run it") + ". Other systems are listed below.";
   }
-  document.querySelectorAll(".cmd button").forEach(b => b.onclick = () => {
-    navigator.clipboard.writeText(b.previousElementSibling.textContent).then(() => { b.textContent = "Copied"; b.classList.add("done"); setTimeout(() => { b.textContent = "Copy"; b.classList.remove("done"); }, 1500); });
-  });
+  // The async clipboard API can be missing, denied or hang (embedded browsers,
+  // some privacy settings), so fall back to the classic copy command.
+  function legacyCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+  async function copy(text) {
+    if (legacyCopy(text)) return true;
+    if (!navigator.clipboard) return false;
+    try {
+      await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, 1000))]);
+      return true;
+    } catch (e) { return false; }
+  }
+  document.querySelectorAll(".cmd button").forEach(b => b.addEventListener("click", async () => {
+    const code = b.previousElementSibling;
+    const ok = await copy(code.textContent);
+    if (!ok) { // last resort: select the command so Ctrl+C works
+      const r = document.createRange(); r.selectNodeContents(code);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+    b.textContent = ok ? "Copied" : "Press Ctrl+C";
+    b.classList.toggle("done", ok);
+    clearTimeout(b._t);
+    b._t = setTimeout(() => { b.textContent = "Copy"; b.classList.remove("done"); }, 1800);
+  }));
 </script>
 </body>
 </html>
