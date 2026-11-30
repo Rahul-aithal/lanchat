@@ -12,21 +12,49 @@ Linux and macOS.
 - **Code friendly**: ``` fenced blocks are syntax highlighted, `/send` shares a
   file, `/copy` copies a snippet or token to your clipboard, and `/save` writes one to disk.
 
-## Run
+## Install
 
-Download the binary for your OS from `dist/` (or build, see below) and run:
+**Easiest:** go to **https://lanchat.devaithal.tech** (or the [latest release](https://github.com/Rahul-aithal/lanchat/releases/latest)),
+download the file for your computer, and double-click it (or run it from a terminal):
+
+| Computer | File |
+|---|---|
+| Windows | `lanchat-windows-amd64.exe` |
+| Mac (Apple Silicon M1/M2/M3…) | `lanchat-darwin-arm64` |
+| Mac (Intel) | `lanchat-darwin-amd64` |
+| Linux | `lanchat-linux-amd64` (`-arm64` for Raspberry Pi and other ARM boards) |
+
+**One-line install** (puts `lanchat` on your PATH):
 
 ```sh
-./lanchat-linux-amd64 --room our-secret          # Linux
-./lanchat-darwin-arm64 --room our-secret         # Apple Silicon Mac (darwin-amd64 for Intel)
-lanchat-windows-amd64.exe --room our-secret      # Windows (Windows Terminal recommended)
+# Linux / macOS
+curl -fsSL https://lanchat.devaithal.tech/install.sh | sh
 ```
 
-Everyone must use the same `--room` password (or none at all for the public room).
-Flags: `--nick name`, `--room pw` (or env `LANCHAT_ROOM`), `--port 7531`, `--connect ip:port`.
+```powershell
+# Windows (PowerShell)
+irm https://lanchat.devaithal.tech/install.ps1 | iex
+```
 
-**macOS:** the first time, run `xattr -d com.apple.quarantine ./lanchat-darwin-*` (the
-binary is unsigned), and `chmod +x` it.
+**With Go:** `go install github.com/Rahul-aithal/lanchat@latest`
+
+## Run
+
+Just run `lanchat`. It asks for your name and a room password. Everyone who types the
+same password ends up in the same encrypted room. Press Enter for the public room.
+
+You can skip the questions with flags:
+
+```sh
+lanchat --room our-secret --nick alice
+lanchat --room ""                       # public room, no prompt
+```
+
+Flags: `--nick name`, `--room pw` (or env `LANCHAT_ROOM`), `--port 7531`, `--connect ip:port`, `--version`.
+
+**macOS (manual download):** the binary is unsigned, so the first time run
+`chmod +x ./lanchat-darwin-* && xattr -d com.apple.quarantine ./lanchat-darwin-*`
+(the install script does this for you).
 **Windows:** allow lanchat when the firewall prompt appears, and tick **Private networks**.
 If you join a network Windows has marked *Public*, tick that box too, or set the network to Private.
 
@@ -66,8 +94,11 @@ Requires Go (see `go.mod` for the version).
 
 ```sh
 go test ./...
-./build.sh            # → dist/lanchat-{linux,darwin,windows}-{amd64,arm64}
+./build.sh            # → dist/lanchat-{linux,darwin,windows}-{amd64,arm64} + checksums.txt
 ```
+
+To publish a release, push a tag: `git tag v1.0.0 && git push origin v1.0.0`. GitHub Actions
+tests, builds every platform, and attaches the binaries to a new release.
 
 ## How it works
 

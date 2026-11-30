@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"flag"
 	"fmt"
 	"os"
@@ -8,9 +9,10 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/term"
 
-	"github.com/rahul/lanchat/p2p"
-	"github.com/rahul/lanchat/ui"
+	"github.com/Rahul-aithal/lanchat/p2p"
+	"github.com/Rahul-aithal/lanchat/ui"
 )
 
 var version = "dev"
@@ -29,9 +31,48 @@ func defaultNick() string {
 	return "anon"
 }
 
+// setup asks for the room password and name when they weren't given on the
+// command line, so people who just double-click the binary can still join a
+// private room. It reports whether it prompted (i.e. a human is at the
+// keyboard and the window may close as soon as we exit).
+func setup(nick, room *string, nickSet, roomSet bool) bool {
+	if (nickSet && roomSet) || !term.IsTerminal(os.Stdin.Fd()) {
+		return false
+	}
+	fmt.Println("lanchat " + version + " - chat with everyone on this Wi-Fi")
+	fmt.Println()
+	in := bufio.NewReader(os.Stdin)
+	if !nickSet {
+		fmt.Printf("Your name [%s]: ", *nick)
+		if line, _ := in.ReadString('\n'); strings.TrimSpace(line) != "" {
+			*nick = strings.TrimSpace(line)
+		}
+	}
+	if !roomSet {
+		fmt.Println("Room password: everyone who types the same password joins the same private,")
+		fmt.Print("encrypted room. Press Enter for the public room: ")
+		pw, err := term.ReadPassword(os.Stdin.Fd())
+		fmt.Println()
+		if err == nil {
+			*room = strings.TrimSpace(string(pw))
+		}
+	}
+	return true
+}
+
+func fail(err error, pause bool) {
+	fmt.Fprintln(os.Stderr, "lanchat:", err)
+	if pause {
+		fmt.Fprint(os.Stderr, "Press Enter to exit.")
+		bufio.NewReader(os.Stdin).ReadString('\n')
+	}
+	os.Exit(1)
+}
+
 func main() {
 	nick := flag.String("nick", defaultNick(), "your display name")
-	room := flag.String("room", os.Getenv("LANCHAT_ROOM"), "room password; only people with the same password can talk (env LANCHAT_ROOM)")
+	envRoom, envSet := os.LookupEnv("LANCHAT_ROOM")
+	room := flag.String("room", envRoom, "room password; only people with the same password can talk (env LANCHAT_ROOM; asked at startup if not given, use --room \"\" for the public room)")
 	port := flag.Int("port", p2p.DefaultPort, "UDP discovery port (must match everyone else)")
 	listen := flag.Int("listen", 0, "TCP port to accept connections on (default: same as -port, or random if busy)")
 	connect := flag.String("connect", "", "comma-separated ip[:port] list to connect to directly")
@@ -42,11 +83,13 @@ func main() {
 		fmt.Println("lanchat", version)
 		return
 	}
+	set := map[string]bool{}
+	flag.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	pause := setup(nick, room, set["nick"], set["room"] || envSet)
 
 	node, err := p2p.New(p2p.Config{Nick: *nick, Room: *room, Port: *port, ListenPort: *listen})
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "lanchat:", err)
-		os.Exit(1)
+		fail(err, pause)
 	}
 	node.Start()
 
@@ -70,7 +113,6 @@ func main() {
 	_, err = prog.Run()
 	node.Close()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "lanchat:", err)
-		os.Exit(1)
+		fail(err, pause)
 	}
 }

@@ -16,7 +16,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/rahul/lanchat/p2p"
+	"github.com/Rahul-aithal/lanchat/p2p"
 )
 
 const (

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lanchat: chat with everyone on your Wi-Fi</title>
+<meta name="description" content="Serverless, encrypted terminal chat for everyone on the same Wi-Fi or hotspot. Share code, files and tokens. One file, no install.">
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --fg:#e6edf3; --dim:#8b949e; --accent:#3fb950; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:56px 20px 40px; }
+  h1 { font:700 44px/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:0 0 8px; }
+  h1 span { color:var(--accent); }
+  h2 { font-size:20px; margin:40px 0 12px; }
+  .lead { color:var(--dim); font-size:19px; margin:0 0 28px; }
+  .btn { display:inline-block; background:var(--accent); color:#04120a; font-weight:700; padding:12px 22px; border-radius:8px; text-decoration:none; }
+  .btn:hover { filter:brightness(1.1); }
+  .small { color:var(--dim); font-size:14px; }
+  a { color:#58a6ff; }
+  .cmd { display:flex; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:8px; margin:8px 0 16px; }
+  .cmd code { flex:1; padding:12px 14px; overflow-x:auto; white-space:nowrap; font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  .cmd button { background:none; border:0; border-left:1px solid var(--line); color:var(--dim); padding:12px 14px; cursor:pointer; font:inherit; font-size:14px; }
+  .cmd button:hover { color:var(--fg); }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  td { padding:8px 4px; border-bottom:1px solid var(--line); }
+  ul { padding-left:20px; }
+  footer { margin-top:48px; color:var(--dim); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>&gt;</span> lanchat</h1>
+  <p class="lead">Chat with everyone on the same Wi-Fi or hotspot, right in your terminal. No server, no account, no install. Share code, files and tokens, end-to-end encrypted with a room password.</p>
+
+  <a class="btn" id="dl" href="https://github.com/Rahul-aithal/lanchat/releases/latest">Download lanchat</a>
+  <p class="small" id="dlnote">Download it, then double-click it or run it from a terminal.</p>
+
+  <h2>Install with one command</h2>
+  <div class="small">Linux / macOS</div>
+  <div class="cmd"><code>curl -fsSL https://lanchat.devaithal.tech/install.sh | sh</code><button>Copy</button></div>
+  <div class="small">Windows (PowerShell)</div>
+  <div class="cmd"><code>irm https://lanchat.devaithal.tech/install.ps1 | iex</code><button>Copy</button></div>
+
+  <h2>All downloads</h2>
+  <table>
+    <tr><td>Windows</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-amd64.exe">x64</a> · <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-arm64.exe">ARM</a></td></tr>
+    <tr><td>macOS</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-arm64">Apple Silicon (M1 and later)</a> · <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-amd64">Intel</a></td></tr>
+    <tr><td>Linux</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-amd64">x86-64</a> · <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-arm64">ARM64 (Raspberry Pi)</a></td></tr>
+  </table>
+  <p class="small">Verify downloads with <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/checksums.txt">checksums.txt</a>.</p>
+
+  <h2>How to use it</h2>
+  <ul>
+    <li>Run <code>lanchat</code>, then type your name and a room password.</li>
+    <li>Everyone on the same network who uses the same password joins the same encrypted room automatically.</li>
+    <li>Paste code with <code>```</code> blocks for highlighting. Use <code>/send file</code>, <code>/copy</code> and <code>/save</code>, or <code>/help</code> for everything else.</li>
+  </ul>
+  <p class="small"><b>macOS:</b> if a downloaded file won't open, run <code>chmod +x lanchat-darwin-* &amp;&amp; xattr -d com.apple.quarantine lanchat-darwin-*</code>. The install command does this for you.<br>
+  <b>Windows:</b> allow lanchat on <i>Private networks</i> when the firewall asks.</p>
+
+  <footer>Open source on <a href="https://github.com/Rahul-aithal/lanchat">GitHub</a>.</footer>
+</main>
+<script>
+  const base = "https://github.com/Rahul-aithal/lanchat/releases/latest/download/";
+  const ua = navigator.userAgent, plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+  const arm = /arm|aarch64/i.test(ua + plat);
+  let file = null, name = "";
+  if (/Win/i.test(plat + ua)) { file = arm ? "lanchat-windows-arm64.exe" : "lanchat-windows-amd64.exe"; name = "Windows"; }
+  else if (/Mac/i.test(plat + ua)) { file = "lanchat-darwin-arm64"; name = "macOS"; } // browsers report Intel on all Macs; most are Apple Silicon now
+  else if (/Linux/i.test(plat + ua) && !/Android/i.test(ua)) { file = arm ? "lanchat-linux-arm64" : "lanchat-linux-amd64"; name = "Linux"; }
+  if (file) {
+    const a = document.getElementById("dl");
+    a.href = base + file; a.textContent = "Download for " + name;
+    document.getElementById("dlnote").innerHTML = (name === "Windows" ? "Double-click it" : "Make it executable (<code>chmod +x " + file + "</code>) and run it") + ". Other systems are listed below.";
+  }
+  document.querySelectorAll(".cmd button").forEach(b => b.onclick = () => {
+    navigator.clipboard.writeText(b.previousElementSibling.textContent).then(() => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); });
+  });
+</script>
+</body>
+</html>
