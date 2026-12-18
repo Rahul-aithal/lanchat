@@ -672,7 +672,7 @@ func (m *Model) View() string {
 		online += fmt.Sprintf(" │ cpu %.1f%% mem %s", m.usage.CPU, humanSize(int(m.usage.Mem)))
 	}
 	header := fmt.Sprintf(" %s │ room: %s │ you: %s │ %s ",
-		accent.Render("lanchat"), m.roomDesc, nickStyle(m.node.ID()).Render(m.node.Nick()), online)
+		accent.Render("lanchat"), m.roomDesc, nickStyle(m.node.Nick()).Render(m.node.Nick()), online)
 	header = headerStyle.Width(m.w).Render(ansi.Truncate(header, m.w, "…"))
 
 	body := m.vp.View()
@@ -687,9 +687,9 @@ func (m *Model) View() string {
 
 func (m *Model) sidebar() string {
 	inner := sidebarWidth - 1
-	lines := []string{accent.Render("People"), nickStyle(m.node.ID()).Render(ansi.Truncate(m.node.Nick(), inner-6, "…")) + dimStyle.Render(" (you)")}
+	lines := []string{accent.Render("People"), nickStyle(m.node.Nick()).Render(ansi.Truncate(m.node.Nick(), inner-6, "…")) + dimStyle.Render(" (you)")}
 	for _, p := range m.peers {
-		lines = append(lines, nickStyle(p.ID).Render(ansi.Truncate(p.Nick, inner, "…")))
+		lines = append(lines, nickStyle(p.Nick).Render(ansi.Truncate(p.Nick, inner, "…")))
 	}
 	// Usage sits at the bottom of the sidebar when there's room for it.
 	var bottom []string

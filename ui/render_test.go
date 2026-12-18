@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -36,5 +37,32 @@ func TestPayload(t *testing.T) {
 	e.msg.Text = "plain sk-456"
 	if payload(e, false) != "plain sk-456" {
 		t.Fatal("plain payload")
+	}
+}
+
+func TestNickColor(t *testing.T) {
+	if nickColor("alex") != nickColor("alex") {
+		t.Fatal("colour not stable")
+	}
+	seen := map[string]string{}
+	for _, n := range []string{"alex", "priya", "sam", "rahul", "anon", "Alex", "a", "bob"} {
+		c := nickColor(n)
+		if len(c) != 7 || c[0] != '#' {
+			t.Fatalf("%s: bad colour %q", n, c)
+		}
+		if other, dup := seen[c]; dup {
+			t.Fatalf("%s and %s share %s", n, other, c)
+		}
+		seen[c] = n
+	}
+	// Fixed lightness: a few hues spread round the wheel stay readable on a
+	// dark background (relative luminance well above black).
+	for _, hue := range []float64{0, 60, 120, 180, 240, 300} {
+		c := oklchHex(0.76, 0.14, hue)
+		var r, g, b int
+		fmt.Sscanf(c, "#%02x%02x%02x", &r, &g, &b)
+		if lum := 0.2126*float64(r) + 0.7152*float64(g) + 0.0722*float64(b); lum < 140 {
+			t.Fatalf("hue %v → %s too dark (%.0f)", hue, c, lum)
+		}
 	}
 }

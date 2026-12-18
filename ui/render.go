@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"hash/fnv"
+	"math"
 	"strings"
 	"time"
 	"unicode"
@@ -22,8 +23,6 @@ const (
 )
 
 var (
-	nickColors = []lipgloss.Color{"39", "208", "170", "42", "214", "81", "203", "141", "220", "118", "45", "212"}
-
 	dimStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("243"))
 	sysStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("245")).Italic(true)
 	errStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
@@ -34,10 +33,48 @@ var (
 	warnStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
 )
 
-func nickStyle(id string) lipgloss.Style {
-	h := fnv.New32a()
-	h.Write([]byte(id))
-	return lipgloss.NewStyle().Foreground(nickColors[h.Sum32()%uint32(len(nickColors))]).Bold(true)
+func nickStyle(nick string) lipgloss.Style {
+	return lipgloss.NewStyle().Foreground(lipgloss.Color(nickColor(nick))).Bold(true)
+}
+
+// nickColor gives every name its own stable colour: a salted hash picks the
+// hue anywhere on the colour wheel, while lightness and saturation stay
+// fixed (in OKLCH, which keeps them perceptually even) so every name is
+// equally readable on a dark terminal. The same name gets the same colour
+// on every machine and every run.
+func nickColor(nick string) string {
+	h := fnv.New64a()
+	// The salt is arbitrary; this one spreads the demo's names (alex, priya,
+	// sam) far apart on the wheel.
+	h.Write([]byte("lanchat-nick-colour-v214:" + nick))
+	hue := float64(h.Sum64()%3600) / 10 // 0.1° steps
+	return oklchHex(0.76, 0.14, hue)
+}
+
+// oklchHex converts an OKLCH colour to #rrggbb, clipping to the sRGB gamut.
+func oklchHex(l, c, hueDeg float64) string {
+	hr := hueDeg * math.Pi / 180
+	a, b := c*math.Cos(hr), c*math.Sin(hr)
+	l_ := l + 0.3963377774*a + 0.2158037573*b
+	m_ := l - 0.1055613458*a - 0.0638541728*b
+	s_ := l - 0.0894841775*a - 1.2914855480*b
+	l3, m3, s3 := l_*l_*l_, m_*m_*m_, s_*s_*s_
+	rgb := [3]float64{
+		+4.0767416621*l3 - 3.3077115913*m3 + 0.2309699292*s3,
+		-1.2684380046*l3 + 2.6097574011*m3 - 0.3413193965*s3,
+		-0.0041960863*l3 - 0.7034186147*m3 + 1.7076147010*s3,
+	}
+	var out [3]int
+	for i, v := range rgb {
+		v = min(max(v, 0), 1)
+		if v <= 0.0031308 { // linear → sRGB gamma
+			v *= 12.92
+		} else {
+			v = 1.055*math.Pow(v, 1/2.4) - 0.055
+		}
+		out[i] = int(math.Round(v * 255))
+	}
+	return fmt.Sprintf("#%02x%02x%02x", out[0], out[1], out[2])
 }
 
 // sanitize removes terminal control sequences and bidi overrides from
@@ -186,7 +223,7 @@ func (e *entry) render(width int) string {
 	case kindChat:
 		m := e.msg
 		prefix := dimStyle.Render(fmt.Sprintf("#%d %s ", e.idx, time.UnixMilli(m.Time).Format("15:04"))) +
-			nickStyle(m.From).Render(m.Nick)
+			nickStyle(m.Nick).Render(m.Nick)
 		if e.mine {
 			prefix += dimStyle.Render(" (you)")
 		}
