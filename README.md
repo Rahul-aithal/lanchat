@@ -96,10 +96,15 @@ Start a message with `//` to send a literal `/`.
 
 ## Troubleshooting
 
-- **Nobody shows up**: some hotspots and guest networks enable *client isolation*, which blocks
-  devices from talking to each other, and nothing can work around that. If broadcast alone is
-  blocked, use `/connect <their ip:port>` (each person's address is shown at startup). Connecting
-  to one person is enough, because peers share their peer lists.
+- **Nobody shows up**: first check that everyone is in the same room (the header shows *public*
+  or *private #tag*); lanchat tells you when it sees someone in a different room. Next, the
+  firewall: on Windows, a Wi-Fi marked *Public* blocks lanchat unless you allowed it for public
+  networks (lanchat prints the exact fix after 15 seconds alone). Networks that drop broadcasts
+  are handled automatically: while alone, lanchat also checks every address on your subnet
+  directly. Some hotspots and guest networks enable *client isolation*, which blocks devices
+  from talking to each other, and nothing can work around that. Otherwise use
+  `/connect <their ip:port>` (each person's address is shown at startup). Connecting to one
+  person is enough, because peers share their peer lists.
 - **Copy doesn't work on Linux**: install `wl-clipboard` (Wayland) or `xclip`. Otherwise lanchat
   falls back to OSC 52, which most modern terminals support.
 

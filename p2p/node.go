@@ -4,6 +4,7 @@ package p2p
 
 import (
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,6 +30,12 @@ const (
 	writeTimeout     = 30 * time.Second
 	handshakeTimeout = 5 * time.Second
 	candidateTTL     = 30 * time.Second
+	// While we're alone, beacons are also sent straight to every address on
+	// the local subnet, for Wi-Fi that drops broadcasts but passes unicast.
+	sweepDelay    = 3 * time.Second
+	sweepInterval = 20 * time.Second
+	sweepMaxHosts = 4096
+	sweepMinBits  = 22 // larger subnets: sweep only the /22 around our address
 )
 
 // Message is a chat message (or shared file when File is set).
@@ -95,11 +102,15 @@ type beacon struct {
 	Nick string `json:"nick"`
 	Port int    `json:"port"`
 	Room string `json:"room"`
+	// Reply marks a unicast answer to someone else's beacon. Replies are never
+	// answered, so two nodes can't ping-pong.
+	Reply bool `json:"r,omitempty"`
 }
 
 type candidate struct {
 	addr              string
 	first, last, next time.Time
+	replied           time.Time
 	fails             int
 }
 
@@ -140,6 +151,7 @@ type Node struct {
 	peers   map[string]*peer
 	cands   map[string]*candidate
 	dialing map[string]bool
+	others  map[string]bool // IDs seen beaconing for a different room
 }
 
 // New creates a node. Discovery failures are reported as events rather than
@@ -162,6 +174,7 @@ func New(cfg Config) (*Node, error) {
 		peers:   map[string]*peer{},
 		cands:   map[string]*candidate{},
 		dialing: map[string]bool{},
+		others:  map[string]bool{},
 	}
 
 	lp := cfg.ListenPort
@@ -195,6 +208,7 @@ func (n *Node) Start() {
 	if n.udp != nil {
 		go n.beaconLoop()
 		go n.recvLoop()
+		go n.sweepLoop()
 	}
 }
 
@@ -691,20 +705,63 @@ func (n *Node) dial(id, addr string) {
 	}
 }
 
+func (n *Node) beaconBytes(reply bool) []byte {
+	b, _ := json.Marshal(beacon{App: appName, V: protoVersion, ID: n.id, Nick: n.Nick(), Port: n.tcpPort, Room: n.box.tag, Reply: reply})
+	return b
+}
+
+func (n *Node) sendUDP(b []byte, to *net.UDPAddr) {
+	if w, err := n.udp.WriteToUDP(b, to); err == nil {
+		n.sent.Add(uint64(w))
+	}
+}
+
 func (n *Node) beaconLoop() {
 	t := time.NewTicker(beaconInterval)
 	defer t.Stop()
 	for {
-		b, _ := json.Marshal(beacon{App: appName, V: protoVersion, ID: n.id, Nick: n.Nick(), Port: n.tcpPort, Room: n.box.tag})
+		b := n.beaconBytes(false)
 		for _, ip := range broadcastAddrs() {
-			if w, err := n.udp.WriteToUDP(b, &net.UDPAddr{IP: ip, Port: n.cfg.Port}); err == nil {
-				n.sent.Add(uint64(w))
-			}
+			n.sendUDP(b, &net.UDPAddr{IP: ip, Port: n.cfg.Port})
 		}
 		select {
 		case <-n.done:
 			return
 		case <-t.C:
+		}
+	}
+}
+
+// sweepLoop sends unicast beacons across the local subnet while we have no
+// peers. Some access points filter broadcast between Wi-Fi clients but still
+// forward unicast; one sweep is enough, since peer exchange does the rest.
+func (n *Node) sweepLoop() {
+	t := time.NewTicker(sweepInterval)
+	defer t.Stop()
+	first := time.After(sweepDelay)
+	for {
+		select {
+		case <-n.done:
+			return
+		case <-first:
+		case <-t.C:
+		}
+		n.mu.Lock()
+		alone := len(n.peers) == 0
+		n.mu.Unlock()
+		if !alone {
+			continue
+		}
+		b := n.beaconBytes(false)
+		for i, ip := range sweepTargets() {
+			if i%16 == 15 { // pace it so ARP and the AP aren't flooded
+				select {
+				case <-n.done:
+					return
+				case <-time.After(20 * time.Millisecond):
+				}
+			}
+			n.sendUDP(b, &net.UDPAddr{IP: ip, Port: n.cfg.Port})
 		}
 	}
 }
@@ -722,11 +779,105 @@ func (n *Node) recvLoop() {
 		}
 		n.recv.Add(uint64(sz))
 		var b beacon
-		if json.Unmarshal(buf[:sz], &b) != nil || b.App != appName || b.Room != n.box.tag || b.Port <= 0 || b.Port > 65535 {
+		if json.Unmarshal(buf[:sz], &b) != nil || b.App != appName || b.Port <= 0 || b.Port > 65535 || !validID(b.ID) || b.ID == n.id {
+			continue
+		}
+		if b.Room != n.box.tag {
+			n.noteOtherRoom(b)
 			continue
 		}
 		n.addCandidate(b.ID, net.JoinHostPort(from.IP.String(), strconv.Itoa(b.Port)))
+		// Answer directly so the sender learns about us even when it can't
+		// receive broadcasts (e.g. a firewall that only lets in replies to
+		// traffic it sent): it can then dial us.
+		if !b.Reply && n.shouldReply(b.ID) {
+			n.sendUDP(n.beaconBytes(true), from)
+		}
 	}
+}
+
+// shouldReply rate-limits beacon replies to unconnected peers.
+func (n *Node) shouldReply(id string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	c := n.cands[id]
+	if c == nil || n.peers[id] != nil {
+		return false
+	}
+	now := time.Now()
+	if now.Sub(c.replied) < time.Second {
+		return false
+	}
+	c.replied = now
+	return true
+}
+
+// noteOtherRoom tells the user, once per peer, that someone nearby is
+// running lanchat with a different room password; otherwise that looks
+// exactly like discovery being broken.
+func (n *Node) noteOtherRoom(b beacon) {
+	n.mu.Lock()
+	if n.others[b.ID] || len(n.others) >= maxPeers {
+		n.mu.Unlock()
+		return
+	}
+	n.others[b.ID] = true
+	n.mu.Unlock()
+	n.emit(Event{Kind: EvInfo, Text: CleanNick(b.Nick) + " is running lanchat on this network but in a different room (different password, or public vs private). Use the same room password to chat."})
+}
+
+// sweepTargets lists every host address on the machine's IPv4 subnets
+// (capped at the /22 around our own address on big networks).
+func sweepTargets() []net.IP {
+	seen := map[string]bool{}
+	var out []net.IP
+	ifaces, _ := net.Interfaces()
+	for _, ifc := range ifaces {
+		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagRunning == 0 || ifc.Flags&net.FlagLoopback != 0 || ifc.Flags&net.FlagBroadcast == 0 {
+			continue
+		}
+		addrs, _ := ifc.Addrs()
+		for _, a := range addrs {
+			ipn, ok := a.(*net.IPNet)
+			if !ok {
+				continue
+			}
+			for _, ip := range subnetHosts(ipn) {
+				if k := ip.String(); !seen[k] && len(out) < sweepMaxHosts {
+					seen[k] = true
+					out = append(out, ip)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// subnetHosts returns the host addresses of ipn other than ipn.IP itself.
+func subnetHosts(ipn *net.IPNet) []net.IP {
+	ip4 := ipn.IP.To4()
+	if ip4 == nil || len(ipn.Mask) != net.IPv4len {
+		return nil
+	}
+	ones, _ := ipn.Mask.Size()
+	if ones > 30 {
+		return nil
+	}
+	ones = max(ones, sweepMinBits)
+	self := binary.BigEndian.Uint32(ip4)
+	mask := ^uint32(0) << (32 - ones)
+	netw := self & mask
+	bcast := netw | ^mask
+	out := make([]net.IP, 0, bcast-netw-1)
+	for h := netw + 1; h < bcast; h++ {
+		if h == self {
+			continue
+		}
+		ip := make(net.IP, 4)
+		binary.BigEndian.PutUint32(ip, h)
+		out = append(out, ip)
+	}
+	return out
 }
 
 // broadcastAddrs returns the directed broadcast address of every active IPv4
