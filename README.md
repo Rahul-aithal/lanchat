@@ -121,6 +121,10 @@ go test ./...
 To publish a release, push a tag: `git tag v1.0.0 && git push origin v1.0.0`. GitHub Actions
 tests, builds every platform, and attaches the binaries to a new release.
 
+The demo video on the site is a scripted recording of the real app. After changing the UI,
+re-record it with `scripts/demo/record.sh` (needs Python 3 with Pillow, ffmpeg and the
+JetBrains Mono Nerd Font); it updates `site/demo.mp4` and `site/demo-poster.png`.
+
 ## How it works
 
 Each instance listens on TCP (default 7531) and broadcasts a beacon every 2 s on UDP 7531 to
