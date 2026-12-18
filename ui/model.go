@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -30,6 +31,9 @@ const (
 	enterDelay = 15 * time.Millisecond
 	// How often the resource usage panel refreshes.
 	usageInterval = 2 * time.Second
+	// If nobody has shown up after this long, explain the usual causes.
+	aloneHintDelay = 15 * time.Second
+	maxHistory     = 200
 )
 
 type entryKind int
@@ -55,6 +59,8 @@ type entry struct {
 type sendTick struct{ seq int }
 
 type usageTick struct{}
+
+type aloneTick struct{}
 
 // Notice is a message from outside the chat (e.g. "update available") shown
 // as a highlighted system line.
@@ -83,6 +89,12 @@ type Model struct {
 
 	sampler *usage.Sampler
 	usage   usage.Snapshot
+
+	// Input history for ↑/↓, oldest first. histPos == len(history) means
+	// not browsing; draft keeps what was typed before browsing started.
+	history []string
+	histPos int
+	draft   string
 }
 
 func New(node *p2p.Node, room string) *Model {
@@ -115,7 +127,8 @@ func New(node *p2p.Node, room string) *Model {
 }
 
 func (m *Model) Init() tea.Cmd {
-	return tea.Batch(textarea.Blink, tea.SetWindowTitle("lanchat"), tickUsage())
+	return tea.Batch(textarea.Blink, tea.SetWindowTitle("lanchat"), tickUsage(),
+		tea.Tick(aloneHintDelay, func(time.Time) tea.Msg { return aloneTick{} }))
 }
 
 // ---- entries ----
@@ -264,10 +277,17 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.usage = m.sampler.Sample()
 		return m, tickUsage()
 
+	case aloneTick:
+		if len(m.peers) == 0 {
+			m.aloneHint()
+		}
+		return m, nil
+
 	case sendTick:
 		if m.pendingEnter && msg.seq == m.keySeq {
 			m.pendingEnter = false
 			text := m.ta.Value()
+			m.remember(text)
 			m.ta.Reset()
 			m.layout()
 			return m, m.submit(text)
@@ -317,7 +337,14 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case msg.Type == tea.KeyEsc:
 		m.ta.Reset()
+		m.histPos = len(m.history)
 		m.layout()
+		return m, nil
+	case msg.Type == tea.KeyUp && !msg.Alt && m.historyKey(true):
+		m.recall(m.histPos - 1)
+		return m, nil
+	case msg.Type == tea.KeyDown && !msg.Alt && m.historyKey(false):
+		m.recall(m.histPos + 1)
 		return m, nil
 	case key.Matches(msg, m.vp.KeyMap.PageUp, m.vp.KeyMap.PageDown, m.vp.KeyMap.HalfPageUp, m.vp.KeyMap.HalfPageDown):
 		var cmd tea.Cmd
@@ -329,6 +356,54 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	m.ta, cmd = m.ta.Update(msg)
 	m.layout()
 	return m, cmd
+}
+
+// ---- input history ----
+
+func (m *Model) remember(text string) {
+	text = strings.TrimRight(text, " \n")
+	if strings.TrimSpace(text) != "" && (len(m.history) == 0 || m.history[len(m.history)-1] != text) {
+		m.history = append(m.history, text)
+		if len(m.history) > maxHistory {
+			m.history = append([]string(nil), m.history[len(m.history)-maxHistory:]...)
+		}
+	}
+	m.histPos = len(m.history)
+	m.draft = ""
+}
+
+// historyKey reports whether ↑ (or ↓) should move through history rather
+// than move the cursor: when there is somewhere to go and either the input
+// still holds an unedited history entry or the cursor is already on the
+// first (last) row, as in a shell.
+func (m *Model) historyKey(up bool) bool {
+	if m.histPos > len(m.history) {
+		m.histPos = len(m.history)
+	}
+	if up && m.histPos == 0 || !up && m.histPos >= len(m.history) {
+		return false
+	}
+	if m.histPos < len(m.history) && m.ta.Value() == m.history[m.histPos] {
+		return true
+	}
+	li := m.ta.LineInfo()
+	if up {
+		return m.ta.Line() == 0 && li.RowOffset == 0
+	}
+	return m.ta.Line() == m.ta.LineCount()-1 && li.RowOffset == li.Height-1
+}
+
+func (m *Model) recall(pos int) {
+	if m.histPos == len(m.history) {
+		m.draft = m.ta.Value()
+	}
+	m.histPos = pos
+	if pos >= len(m.history) {
+		m.ta.SetValue(m.draft)
+	} else {
+		m.ta.SetValue(m.history[pos])
+	}
+	m.layout()
 }
 
 func normalizeNewlines(s string) string {
@@ -541,9 +616,31 @@ func (m *Model) usageLines() []string {
 	}
 }
 
+func (m *Model) aloneHint() {
+	m.sys("Nobody found yet. If others have lanchat open on this network:")
+	m.sys("• Everyone needs the same room: check the room shown at the top matches (public, or the same private #tag).")
+	switch runtime.GOOS {
+	case "windows":
+		m.sys("• Windows Firewall blocks lanchat on networks marked Public. Set this Wi-Fi to Private (Settings > Network > Wi-Fi > Private network), or in an admin terminal run:")
+		exe, err := os.Executable()
+		if err != nil {
+			exe = "lanchat.exe"
+		}
+		m.sys(fmt.Sprintf(`  netsh advfirewall firewall add rule name=lanchat dir=in action=allow profile=any program="%s"`, exe))
+	case "darwin":
+		m.sys("• If the macOS firewall is on, allow lanchat in System Settings > Network > Firewall > Options.")
+	default:
+		m.sys(fmt.Sprintf("• If a firewall is on, allow port %d (ufw: sudo ufw allow %d; firewalld: sudo firewall-cmd --add-port=%d/tcp --add-port=%d/udp).",
+			p2p.DefaultPort, p2p.DefaultPort, p2p.DefaultPort, p2p.DefaultPort))
+	}
+	m.sys("• Guest, campus and some hotspot Wi-Fi isolate devices from each other; a phone hotspot usually works.")
+	m.sys("• Or ask someone for their address (shown at startup) and type /connect <ip:port>.")
+}
+
 func (m *Model) help() {
 	for _, l := range []string{
 		"enter send · ctrl+j / alt+enter newline · ctrl+v paste from clipboard · esc clear input",
+		"↑/↓ bring back earlier messages to edit or resend",
 		"pgup/pgdn or shift+↑/↓ scroll · ctrl+c quit",
 		"Wrap code in ``` fences (```go …```) for syntax highlighting.",
 		"/send <file>        share a text file (≤1 MB)",

@@ -79,6 +79,7 @@ If you join a network Windows has marked *Public*, tick that box too, or set the
 | Enter | send |
 | Ctrl+J / Alt+Enter | new line |
 | Ctrl+V | paste from the system clipboard (terminal paste works too) |
+| ↑ / ↓ | bring back earlier messages to edit or resend |
 | PgUp/PgDn, Shift+↑/↓ | scroll |
 | Esc | clear input |
 | Ctrl+C | quit |
