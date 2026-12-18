@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lanchat: chat with everyone on your Wi-Fi</title>
 <meta name="description" content="Serverless, encrypted terminal chat for everyone on the same Wi-Fi or hotspot. Share code, files and tokens. One file, no install.">
-<meta name="theme-color" content="#eef1f4">
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1522" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,27 +18,54 @@
 <style>
   :root {
     --paper:#eef1f4; --ink:#172033; --muted:#556074; --rule:#c9d0da; --well:#ffffff; --blue:#1f5bd6;
+    --on-ink:#ffffff; --bubble:#172033; --bar:rgba(238,241,244,.86);
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    color-scheme:light;
   }
+  /* Dark: follows the system unless the visitor picked a theme with the switch. */
+  @media (prefers-color-scheme:dark) {
+    :root:not([data-theme="light"]) { --paper:#0f1522; --ink:#e7ecf3; --muted:#9aa6b8; --rule:#283245; --well:#161e2e; --blue:#7aa2ff;
+            --on-ink:#0f1522; --bubble:#2b3a57; --bar:rgba(15,21,34,.86); color-scheme:dark; }
+  }
+  :root[data-theme="dark"] { --paper:#0f1522; --ink:#e7ecf3; --muted:#9aa6b8; --rule:#283245; --well:#161e2e; --blue:#7aa2ff;
+          --on-ink:#0f1522; --bubble:#2b3a57; --bar:rgba(15,21,34,.86); color-scheme:dark; }
   * { box-sizing:border-box; }
-  html { -webkit-text-size-adjust:100%; }
+  html { -webkit-text-size-adjust:100%; scroll-behavior:smooth; scroll-padding-top:72px; }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
   body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.6 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variation-settings:"wdth" 100; -webkit-font-smoothing:antialiased; }
-
-  /* Breakout grid: text sits in a 680px column, the demo spans wider. */
-  main { display:grid; grid-template-columns:[full-start] minmax(20px,1fr) [wide-start] minmax(0,140px) [text-start] min(680px,100% - 40px) [text-end] minmax(0,140px) [wide-end] minmax(20px,1fr) [full-end]; padding:72px 0 40px; }
-  main > * { grid-column:text; }
-  main > .wide { grid-column:wide; }
 
   a { color:var(--blue); text-underline-offset:3px; text-decoration-thickness:1px; }
   a:hover { text-decoration-thickness:2px; }
   :focus-visible { outline:3px solid var(--blue); outline-offset:3px; border-radius:4px; }
+  .skip { position:absolute; left:12px; top:-60px; z-index:20; background:var(--ink); color:var(--on-ink); padding:8px 14px; border-radius:6px; }
+  .skip:focus { top:12px; }
 
-  /* The one loud element: the icon and the wide wordmark. */
-  h1 { display:flex; align-items:center; gap:.16em; margin:0 0 32px; font-size:clamp(56px,14vw,116px); line-height:.86; font-weight:900; font-variation-settings:"wdth" 125; letter-spacing:-.035em; }
+  /* Top bar: section links always in reach; its small logo appears once the
+     big one has scrolled away. */
+  .top { position:sticky; top:0; z-index:10; background:var(--bar); backdrop-filter:saturate(1.4) blur(10px); -webkit-backdrop-filter:saturate(1.4) blur(10px); border-bottom:1px solid transparent; transition:border-color .2s; }
+  .top.scrolled { border-bottom-color:var(--rule); }
+  .top-in { display:flex; align-items:center; gap:20px; max-width:960px; margin:0 auto; padding:12px 20px; }
+  .brand { display:flex; align-items:center; gap:8px; color:var(--ink); font-weight:900; font-variation-settings:"wdth" 125; font-size:19px; text-decoration:none; letter-spacing:-.02em; opacity:0; visibility:hidden; transition:opacity .2s, visibility .2s; }
+  .top.scrolled .brand { opacity:1; visibility:visible; }
+  .brand svg { width:26px; height:26px; }
+  .top nav { margin-left:auto; display:flex; gap:4px; }
+  .top nav a { color:var(--muted); font-size:15px; font-weight:600; text-decoration:none; padding:6px 10px; border-radius:6px; }
+  .top nav a:hover { color:var(--ink); background:var(--well); }
+  .theme { flex:none; display:grid; place-items:center; width:36px; height:36px; color:var(--muted); background:transparent; border:1px solid var(--rule); border-radius:8px; cursor:pointer; }
+  .theme:hover { color:var(--ink); border-color:var(--ink); }
+  .theme svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* Breakout grid: text sits in a 680px column, the demo spans wider. */
+  main { display:grid; grid-template-columns:[full-start] minmax(20px,1fr) [wide-start] minmax(0,140px) [text-start] min(680px,100% - 40px) [text-end] minmax(0,140px) [wide-end] minmax(20px,1fr) [full-end]; padding:40px 0 40px; }
+  main > * { grid-column:text; }
+  main > .wide { grid-column:wide; }
+
+  .bub { fill:var(--bubble); }
+  h1 { display:flex; align-items:center; gap:.16em; margin:0 0 28px; font-size:clamp(40px,14vw,116px); line-height:.86; font-weight:900; font-variation-settings:"wdth" 125; letter-spacing:-.035em; }
+  h1 svg { width:.82em; height:.82em; flex:none; margin-top:.1em; }
 
   .lead { font-size:clamp(20px,2.6vw,24px); line-height:1.4; font-weight:600; margin:0 0 12px; max-width:30ch; }
   .sub { color:var(--muted); margin:0 0 28px; max-width:56ch; }
-
   .nw { white-space:nowrap; }
 
   /* Install box: the page's main action, preset to the visitor's system. */
@@ -43,30 +73,34 @@
   .tabs { display:flex; gap:4px; padding:0 0 8px; }
   .tabs button { font:inherit; font-size:15px; font-weight:600; color:var(--muted); background:transparent; border:0; border-radius:7px; padding:7px 14px; cursor:pointer; }
   .tabs button:hover { color:var(--ink); background:var(--paper); }
-  .tabs button[aria-selected="true"] { color:#fff; background:var(--ink); }
+  .tabs button[aria-selected="true"] { color:var(--on-ink); background:var(--ink); }
   .install .cmd { border-color:transparent; background:var(--paper); }
   .install .hint { color:var(--muted); font-size:15px; margin:10px 8px 0; }
   .install .hint a { font-weight:600; }
   .phone-note { display:none; margin:0 0 14px; padding:12px 16px; border-left:3px solid var(--blue); background:var(--well); border-radius:0 8px 8px 0; }
   .is-phone .phone-note { display:block; }
 
-  .demo { display:block; width:100%; height:auto; aspect-ratio:1058/766; margin:56px 0 0; border-radius:14px; background:#11161d; box-shadow:0 1px 0 #fff inset, 0 30px 60px -30px rgba(23,32,51,.55), 0 0 0 1px rgba(23,32,51,.12); }
+  .demo { position:relative; margin:56px 0 0; }
+  .demo video { display:block; width:100%; height:auto; aspect-ratio:1058/766; border-radius:14px; background:#11161d; box-shadow:0 30px 60px -30px rgba(10,15,25,.55), 0 0 0 1px rgba(23,32,51,.12); cursor:pointer; }
+  .demo button { display:flex; align-items:center; gap:6px; margin:12px 0 0 auto; font:inherit; font-size:14px; font-weight:600; color:var(--muted); background:transparent; border:1px solid var(--rule); border-radius:6px; padding:4px 12px 4px 10px; cursor:pointer; }
+  .demo button:hover { color:var(--ink); border-color:var(--ink); }
+  .demo button svg { width:11px; height:11px; fill:currentColor; }
 
-  h2 { font-size:26px; line-height:1.2; font-weight:800; font-variation-settings:"wdth" 112; letter-spacing:-.01em; margin:72px 0 16px; }
+  h2 { font-size:26px; line-height:1.2; font-weight:800; font-variation-settings:"wdth" 112; letter-spacing:-.01em; margin:80px 0 18px; }
   h3 { font-size:17px; font-weight:700; margin:0 0 2px; }
   p { margin:0 0 14px; max-width:64ch; }
+
+  /* Getting started is a real sequence, so it's numbered. */
+  .steps { list-style:none; margin:0; padding:0; counter-reset:step; display:grid; gap:20px; }
+  .steps li { counter-increment:step; display:grid; grid-template-columns:40px 1fr; column-gap:14px; }
+  .steps li::before { content:counter(step); grid-row:span 2; display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:var(--ink); color:var(--on-ink); font-weight:800; font-size:16px; }
+  .steps p { color:var(--muted); margin:0; }
 
   .cmd { display:flex; align-items:center; gap:8px; background:var(--well); border:1px solid var(--rule); border-radius:8px; padding:6px 6px 6px 16px; }
   .cmd code { flex:1; min-width:0; overflow-wrap:anywhere; font:15px/1.6 var(--mono); color:var(--ink); padding:4px 0; }
   .cmd button { flex:none; font:inherit; font-size:15px; font-weight:600; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:6px; padding:6px 14px; cursor:pointer; }
   .cmd button:hover { border-color:var(--ink); }
-  .cmd button.done { background:var(--ink); border-color:var(--ink); color:#fff; }
-
-  .downloads { width:100%; border-collapse:collapse; }
-  .downloads th { text-align:left; font-weight:700; width:110px; padding:14px 8px 14px 0; vertical-align:top; }
-  .downloads td { padding:10px 0; }
-  .downloads tr + tr { border-top:1px solid var(--rule); }
-  .downloads a { display:inline-block; margin:4px 14px 4px 0; font-weight:600; }
+  .cmd button.done { background:var(--ink); border-color:var(--ink); color:var(--on-ink); }
 
   .points { margin:0; padding:0; list-style:none; display:grid; gap:22px; }
   .points p { color:var(--muted); margin:0; }
@@ -74,31 +108,79 @@
   .keys { display:grid; grid-template-columns:max-content 1fr; gap:10px 20px; margin:0; align-items:baseline; }
   .keys dt { white-space:nowrap; }
   .keys dd { margin:0; color:var(--muted); }
-  kbd, p code, li code, dd code, dt code { font:14px var(--mono); background:var(--well); border:1px solid var(--rule); border-radius:5px; padding:1px 6px; color:var(--ink); }
+  kbd, p code, li code, dd code, dt code, td code { font:14px var(--mono); background:var(--well); border:1px solid var(--rule); border-radius:5px; padding:1px 6px; color:var(--ink); }
   kbd { border-bottom-width:2px; }
+
+  /* Help: questions that open in place. */
+  .faq { border-top:1px solid var(--rule); }
+  .faq details { border-bottom:1px solid var(--rule); }
+  .faq summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 2px; font-weight:700; }
+  .faq summary::-webkit-details-marker { display:none; }
+  .faq summary::after { content:""; flex:none; width:10px; height:10px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg) translateY(-3px); transition:transform .32s cubic-bezier(.3,.7,.2,1); }
+  .faq details.is-open summary::after { transform:rotate(225deg) translate(-2px,-2px); }
+  .faq summary { transition:color .2s; }
+  .faq summary:hover { color:var(--blue); }
+  /* overflow:hidden keeps the last margin inside, so the height animates cleanly */
+  .faq .body { padding:0 2px; overflow:hidden; }
+  .faq .body > :last-child { margin-bottom:18px; }
+  .faq .cmd { margin:4px 0 12px; }
+
+  .downloads { width:100%; border-collapse:collapse; margin:0 0 12px; }
+  .downloads th { text-align:left; font-weight:700; width:100px; padding:10px 8px 10px 0; vertical-align:top; }
+  .downloads td { padding:6px 0; }
+  .downloads tr + tr { border-top:1px solid var(--rule); }
+  .downloads a { display:inline-block; margin:4px 14px 4px 0; font-weight:600; }
 
   .aside { color:var(--muted); font-size:15px; }
   footer { margin-top:80px; padding-top:20px; border-top:1px solid var(--rule); color:var(--muted); font-size:15px; }
 
+  @media (max-width:640px) {
+    .top nav a.opt { display:none; }
+  }
+  @media (max-width:480px) {
+    .top nav a.opt-sm { display:none; }
+  }
   @media (max-width:560px) {
-    main { padding-top:48px; }
+    main { padding-top:28px; }
     .tabs button { flex:1; padding:8px 6px; }
-    .demo { margin-top:40px; border-radius:10px; }
+    .demo { margin-top:40px; }
+    .demo video { border-radius:10px; }
     .keys { grid-template-columns:1fr; gap:2px; }
     .keys dd { margin-bottom:12px; }
-    .downloads th { width:84px; }
+    .downloads th { width:80px; }
+    .top-in { gap:8px; padding:10px 12px; }
+    .top nav a { padding:6px 8px; }
   }
 </style>
 </head>
 <body>
+<a class="skip" href="#install">Skip to install</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#" aria-label="lanchat, back to top"><svg viewBox="0 0 512 512" aria-hidden="true"><use href="#icon"/></svg>lanchat</a>
+    <nav aria-label="Sections">
+      <a href="#install">Install</a>
+      <a class="opt" href="#how">How it works</a>
+      <a class="opt" href="#commands">Commands</a>
+      <a href="#help">Help</a>
+      <a class="opt-sm" href="https://github.com/Rahul-aithal/lanchat">GitHub</a>
+    </nav>
+    <button type="button" class="theme" id="theme" aria-label="Switch to dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+  </div>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="icon" viewBox="0 0 512 512"><rect class="bub" x="40" y="48" width="432" height="344" rx="96"/><path class="bub" d="M112 380 96 470 208 380z"/><path d="M112 124h288v148h-80v52H192v-52h-80z" fill="#fff"/><rect x="144" y="124" width="38" height="72" fill="#f28c28"/><rect x="206" y="124" width="38" height="72" fill="#2e9e4f"/><rect x="268" y="124" width="38" height="72" fill="#1f5bd6"/><rect x="330" y="124" width="38" height="72" fill="#8a5a3b"/></symbol>
+</svg>
+
 <main>
-  <h1><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect x="40" y="48" width="432" height="344" rx="96" fill="#172033"/><path d="M112 380 96 470 208 380z" fill="#172033"/><path d="M112 124h288v148h-80v52H192v-52h-80z" fill="#fff"/><rect x="144" y="124" width="38" height="72" fill="#f28c28"/><rect x="206" y="124" width="38" height="72" fill="#2e9e4f"/><rect x="268" y="124" width="38" height="72" fill="#1f5bd6"/><rect x="330" y="124" width="38" height="72" fill="#8a5a3b"/></svg>lanchat</h1>
+  <h1 id="title"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><use href="#icon"/></svg>lanchat</h1>
 
   <p class="lead">Chat with everyone on the same <span class="nw">Wi-Fi</span>, right in your terminal.</p>
   <p class="sub">No server, no account. Everyone who types the same room password lands in the same encrypted room, ready to pass code, files and tokens around.</p>
 
   <p class="phone-note">lanchat runs on Windows, macOS and Linux computers. Open this page on your laptop to install it.</p>
-  <div class="install">
+  <div class="install" id="install">
     <div class="tabs" role="tablist" aria-label="Your computer">
       <button type="button" role="tab" id="tab-linux" aria-controls="panel-linux" aria-selected="true">Linux</button>
       <button type="button" role="tab" id="tab-mac" aria-controls="panel-mac" aria-selected="false" tabindex="-1">macOS</button>
@@ -118,24 +200,26 @@
     </div>
   </div>
 
-  <video class="demo wide" id="demo" src="demo.mp4" poster="demo-poster.png" width="1058" height="766" autoplay muted loop playsinline preload="metadata" aria-label="Demo: three people on the same Wi-Fi join an encrypted lanchat room, share a code snippet, copy it with /copy, and press the up arrow to edit and resend a message"></video>
+  <figure class="demo wide" style="margin-left:0;margin-right:0">
+    <video id="demo" src="demo.mp4" poster="demo-poster.png" width="1058" height="766" autoplay muted loop playsinline preload="metadata" aria-label="Demo: three people on the same Wi-Fi join an encrypted lanchat room, share a code snippet, copy it with /copy, and press the up arrow to edit and resend a message"></video>
+    <button type="button" id="demo-toggle" aria-controls="demo"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg><span>Pause demo</span></button>
+  </figure>
 
-  <h2>All downloads</h2>
-  <table class="downloads">
-    <tr><th scope="row">Windows</th><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-amd64.exe">x64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-arm64.exe">ARM</a></td></tr>
-    <tr><th scope="row">macOS</th><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-arm64">Apple Silicon (M1 and later)</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-amd64">Intel</a></td></tr>
-    <tr><th scope="row">Linux</th><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-amd64">x86-64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-arm64">ARM64 (Raspberry Pi)</a></td></tr>
-  </table>
-  <p class="aside">Check your download against <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/checksums.txt">checksums.txt</a>.</p>
+  <h2 id="start">Get started</h2>
+  <ol class="steps">
+    <li><h3>Run lanchat</h3><p>Type <code>lanchat</code> in a terminal, or double-click the file you downloaded. It asks for your name.</p></li>
+    <li><h3>Pick a room password and tell people</h3><p>Say it out loud or write it on the whiteboard. Everyone who types the same password joins the same room. Press Enter instead for the public room.</p></li>
+    <li><h3>Start talking</h3><p>People show up in the sidebar as they join, with no addresses to type. Paste code, send files, copy what others share.</p></li>
+  </ol>
 
-  <h2>How it works</h2>
+  <h2 id="how">How it works</h2>
   <ul class="points">
     <li><h3>It finds people by itself</h3><p>Every copy of lanchat on the network announces itself every two seconds. If the <span class="nw">Wi-Fi</span> filters those announcements, it checks the addresses around you directly.</p></li>
     <li><h3>Nothing goes through a server</h3><p>Everyone connects straight to everyone else. Close the window and the conversation is gone.</p></li>
     <li><h3>The password is the room</h3><p>Messages are encrypted with a key made from the room password, so people with a different password can't read them or even join.</p></li>
   </ul>
 
-  <h2>Using it</h2>
+  <h2 id="commands">Commands</h2>
   <dl class="keys">
     <dt><kbd>Enter</kbd></dt><dd>Send. <kbd>Ctrl</kbd>+<kbd>J</kbd> adds a new line.</dd>
     <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Bring back an earlier message to edit it or send it again.</dd>
@@ -146,14 +230,59 @@
     <dt><code>/help</code></dt><dd>Everything else.</dd>
   </dl>
 
-  <h2>If nobody shows up</h2>
-  <p>Check that everyone typed the same room password; the top bar shows the room. On Windows, allow lanchat through the firewall on <i>Private networks</i>, and on <i>Public networks</i> too if Windows marked your <span class="nw">Wi-Fi</span> as public. Guest and campus <span class="nw">Wi-Fi</span> sometimes stop devices from reaching each other at all; a phone hotspot works instead. lanchat explains all of this in the chat if it's still alone after 15 seconds.</p>
-
-  <h2>Updating</h2>
-  <p>lanchat tells you in the chat when a new version is out. Quit, then run:</p>
-  <div class="cmd"><code>lanchat --update</code><button type="button">Copy</button></div>
-  <p class="aside" style="margin-top:12px">It downloads the right file for your computer, checks it against the release checksums, and replaces itself. Running the install command again works too. Versions older than 1.2.0 can't update themselves, so reinstall those once.</p>
-  <p class="aside">On macOS, if a downloaded file won't open, run <code>chmod +x lanchat-darwin-* &amp;&amp; xattr -d com.apple.quarantine lanchat-darwin-*</code>. The install command does this for you.</p>
+  <h2 id="help">Help</h2>
+  <div class="faq">
+    <details>
+      <summary>Nobody shows up</summary>
+      <div class="body">
+        <p>Check that everyone typed the same room password; the top bar in lanchat shows which room you're in. Then check the firewall (below). Guest and campus <span class="nw">Wi-Fi</span> sometimes stop devices from reaching each other at all; a phone hotspot works instead.</p>
+        <p>If it's still alone after 15 seconds, lanchat explains the likely cause in the chat. You can also connect by hand: everyone's address is shown when lanchat starts, and <code>/connect</code> followed by an address joins them.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Windows asks about the firewall</summary>
+      <div class="body">
+        <p>Click <b>Allow access</b> with <i>Private networks</i> ticked. If Windows marked your <span class="nw">Wi-Fi</span> as public, tick <i>Public networks</i> too, or set the network to Private in Settings, under Network &amp; internet, then <span class="nw">Wi-Fi</span>.</p>
+      </div>
+    </details>
+    <details id="wont-run">
+      <summary>The downloaded file won't run</summary>
+      <div class="body">
+        <p>This only happens with a file downloaded from the releases page; the install command takes care of all of it for you. Run the command for your system in the folder you downloaded the file to.</p>
+        <p><b>Linux</b> says <i>Permission denied</i> because downloaded files aren't marked as programs:</p>
+        <div class="cmd"><code>chmod +x lanchat-linux-* &amp;&amp; ./lanchat-linux-*</code><button type="button">Copy</button></div>
+        <p><b>macOS</b> says the file can't be opened because it isn't signed:</p>
+        <div class="cmd"><code>chmod +x lanchat-darwin-* &amp;&amp; xattr -d com.apple.quarantine lanchat-darwin-*</code><button type="button">Copy</button></div>
+        <p><b>Windows</b> may show <i>Windows protected your PC</i> for the same reason. Click <b>More info</b>, then <b>Run anyway</b>.</p>
+      </div>
+    </details>
+    <details>
+      <summary>How do I update?</summary>
+      <div class="body">
+        <p>lanchat tells you in the chat when a new version is out. Quit, then run:</p>
+        <div class="cmd"><code>lanchat --update</code><button type="button">Copy</button></div>
+        <p>It downloads the right file for your computer, checks it against the release checksums, and replaces itself. Running the install command again works too. Versions older than 1.2.0 can't update themselves, so reinstall those once.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Is it secure?</summary>
+      <div class="body">
+        <p>In a room with a password, every message is encrypted with AES-256-GCM using a key derived from that password, and nobody without it can join. The public room has no password, so anyone running lanchat on the network can read it; don't share secrets there.</p>
+        <p>Nothing is stored or sent anywhere else, and lanchat is open source on <a href="https://github.com/Rahul-aithal/lanchat">GitHub</a>.</p>
+      </div>
+    </details>
+    <details id="downloads">
+      <summary>Other downloads</summary>
+      <div class="body">
+        <table class="downloads">
+          <tr><th scope="row">Windows</th><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-amd64.exe">x64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-arm64.exe">ARM</a></td></tr>
+          <tr><th scope="row">macOS</th><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-arm64">Apple Silicon (M1 and later)</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-amd64">Intel</a></td></tr>
+          <tr><th scope="row">Linux</th><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-amd64">x86-64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-arm64">ARM64 (Raspberry Pi)</a></td></tr>
+        </table>
+        <p class="aside">Check your download against <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/checksums.txt">checksums.txt</a>.</p>
+      </div>
+    </details>
+  </div>
 
   <footer>lanchat is open source on <a href="https://github.com/Rahul-aithal/lanchat">GitHub</a>.</footer>
 </main>
@@ -191,11 +320,87 @@
   });
   if (/Win/i.test(plat + ua)) select(document.getElementById("tab-win"));
   else if (/Mac|iPhone|iPad/i.test(plat + ua)) select(document.getElementById("tab-mac"));
-  // Respect reduced-motion: no autoplay, let people start the demo themselves.
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const v = document.getElementById("demo");
-    v.removeAttribute("autoplay"); v.pause(); v.controls = true;
+
+  // Theme switch. Starts from the system setting; a choice is remembered,
+  // and choosing whatever the system uses goes back to following it.
+  const themeBtn = document.getElementById("theme"), sysDark = matchMedia("(prefers-color-scheme: dark)");
+  const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
+  const current = () => document.documentElement.dataset.theme || (sysDark.matches ? "dark" : "light");
+  function showTheme() {
+    const dark = current() === "dark";
+    themeBtn.querySelector("svg").innerHTML = dark ? SUN : MOON;
+    themeBtn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    themeBtn.title = themeBtn.getAttribute("aria-label");
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = dark ? "#0f1522" : "#eef1f4");
   }
+  themeBtn.addEventListener("click", () => {
+    const next = current() === "dark" ? "light" : "dark";
+    const follows = next === (sysDark.matches ? "dark" : "light");
+    try { follows ? localStorage.removeItem("theme") : localStorage.setItem("theme", next); } catch (e) {}
+    if (follows) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = next;
+    showTheme();
+  });
+  sysDark.addEventListener("change", showTheme);
+  showTheme();
+
+  // Show the small logo in the top bar once the big one has scrolled away.
+  const topBar = document.querySelector(".top");
+  new IntersectionObserver(([e]) => topBar.classList.toggle("scrolled", !e.isIntersecting), { rootMargin: "-60px 0px 0px 0px" })
+    .observe(document.getElementById("title"));
+
+  // Demo: a pause/play button, and clicking the video toggles too.
+  // Reduced-motion visitors start paused.
+  const video = document.getElementById("demo"), toggle = document.getElementById("demo-toggle");
+  const PAUSE = '<path d="M2 1h3v10H2zM7 1h3v10H7z"/>', PLAY = '<path d="M2 1l9 5-9 5z"/>';
+  function syncToggle() {
+    const paused = video.paused;
+    toggle.querySelector("span").textContent = paused ? "Play demo" : "Pause demo";
+    toggle.querySelector("svg").innerHTML = paused ? PLAY : PAUSE;
+  }
+  function flip() { video.paused ? video.play() : video.pause(); }
+  toggle.addEventListener("click", flip);
+  video.addEventListener("click", flip);
+  video.addEventListener("play", syncToggle);
+  video.addEventListener("pause", syncToggle);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    video.removeAttribute("autoplay"); video.pause();
+  }
+  syncToggle();
+
+  // Help answers slide open and shut instead of jumping. Clicking again
+  // mid-way reverses from wherever the answer is. Reduced motion: instant.
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const faqEase = "cubic-bezier(.3,.7,.2,1)";
+  document.querySelectorAll(".faq details").forEach(d => {
+    const body = d.querySelector(".body");
+    d.classList.toggle("is-open", d.open);
+    d.addEventListener("toggle", () => { if (!d._anim) d.classList.toggle("is-open", d.open); });
+    d.querySelector("summary").addEventListener("click", e => {
+      if (reduceMotion.matches) return;
+      e.preventDefault();
+      const opening = !d.classList.contains("is-open");
+      const from = d.open ? body.getBoundingClientRect().height : 0;
+      const fromOpacity = d._anim ? getComputedStyle(body).opacity : (opening ? 0 : 1);
+      if (d._anim) d._anim.cancel();
+      d.open = true;
+      d.classList.toggle("is-open", opening);
+      const to = opening ? body.scrollHeight : 0;
+      const a = body.animate(
+        [{ height: from + "px", opacity: fromOpacity }, { height: to + "px", opacity: opening ? 1 : 0 }],
+        { duration: opening ? 340 : 260, easing: faqEase });
+      d._anim = a;
+      a.onfinish = () => { d._anim = null; if (!opening) d.open = false; };
+    });
+  });
+
+  // Links to a help topic open it.
+  function openFromHash() {
+    const el = location.hash && document.querySelector(location.hash);
+    if (el && el.tagName === "DETAILS") { el.open = true; el.classList.add("is-open"); }
+  }
+  addEventListener("hashchange", openFromHash); openFromHash();
+
   // The async clipboard API can be missing, denied or hang (embedded browsers,
   // some privacy settings), so fall back to the classic copy command.
   function legacyCopy(text) {
