@@ -15,8 +15,6 @@
 <style>
   :root {
     --paper:#eef1f4; --ink:#172033; --muted:#556074; --rule:#c9d0da; --well:#ffffff; --blue:#1f5bd6;
-    /* T568B wire colours, used only for the cable bar and the icon */
-    --w-orange:#f28c28; --w-green:#2e9e4f; --w-blue:#1f5bd6; --w-brown:#8a5a3b;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
   }
   * { box-sizing:border-box; }
@@ -32,25 +30,8 @@
   a:hover { text-decoration-thickness:2px; }
   :focus-visible { outline:3px solid var(--blue); outline-offset:3px; border-radius:4px; }
 
-  /* The one loud element: the wordmark and its cable. */
-  h1 { display:flex; align-items:center; gap:.16em; margin:0; font-size:clamp(56px,14vw,116px); line-height:.86; font-weight:900; font-variation-settings:"wdth" 125; letter-spacing:-.035em; }
-  h1 svg { width:.82em; height:.82em; flex:none; margin-top:.1em; }
-  .cable { display:flex; height:14px; margin:18px 0 32px; border-radius:7px; overflow:hidden; max-width:520px; }
-  .cable i { flex:1; transform-origin:left; }
-  .cable i:nth-child(1) { background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--w-orange) 5px 10px); }
-  .cable i:nth-child(2) { background:var(--w-orange); }
-  .cable i:nth-child(3) { background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--w-green) 5px 10px); }
-  .cable i:nth-child(4) { background:var(--w-blue); }
-  .cable i:nth-child(5) { background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--w-blue) 5px 10px); }
-  .cable i:nth-child(6) { background:var(--w-green); }
-  .cable i:nth-child(7) { background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--w-brown) 5px 10px); }
-  .cable i:nth-child(8) { background:var(--w-brown); }
-  @media (prefers-reduced-motion:no-preference) {
-    .cable i { animation:wire .5s cubic-bezier(.2,.7,.2,1) both; }
-    .cable i:nth-child(2) { animation-delay:.05s } .cable i:nth-child(3) { animation-delay:.1s } .cable i:nth-child(4) { animation-delay:.15s }
-    .cable i:nth-child(5) { animation-delay:.2s } .cable i:nth-child(6) { animation-delay:.25s } .cable i:nth-child(7) { animation-delay:.3s } .cable i:nth-child(8) { animation-delay:.35s }
-    @keyframes wire { from { transform:scaleX(0) } }
-  }
+  /* The one loud element: the icon and the wide wordmark. */
+  h1 { display:flex; align-items:center; gap:.16em; margin:0 0 32px; font-size:clamp(56px,14vw,116px); line-height:.86; font-weight:900; font-variation-settings:"wdth" 125; letter-spacing:-.035em; }
 
   .lead { font-size:clamp(20px,2.6vw,24px); line-height:1.4; font-weight:600; margin:0 0 12px; max-width:30ch; }
   .sub { color:var(--muted); margin:0 0 28px; max-width:56ch; }
@@ -112,7 +93,6 @@
 <body>
 <main>
   <h1><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect x="40" y="48" width="432" height="344" rx="96" fill="#172033"/><path d="M112 380 96 470 208 380z" fill="#172033"/><path d="M112 124h288v148h-80v52H192v-52h-80z" fill="#fff"/><rect x="144" y="124" width="38" height="72" fill="#f28c28"/><rect x="206" y="124" width="38" height="72" fill="#2e9e4f"/><rect x="268" y="124" width="38" height="72" fill="#1f5bd6"/><rect x="330" y="124" width="38" height="72" fill="#8a5a3b"/></svg>lanchat</h1>
-  <div class="cable" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
   <p class="lead">Chat with everyone on the same <span class="nw">Wi-Fi</span>, right in your terminal.</p>
   <p class="sub">No server, no account. Everyone who types the same room password lands in the same encrypted room, ready to pass code, files and tokens around.</p>
