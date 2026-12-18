@@ -5,95 +5,211 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lanchat: chat with everyone on your Wi-Fi</title>
 <meta name="description" content="Serverless, encrypted terminal chat for everyone on the same Wi-Fi or hotspot. Share code, files and tokens. One file, no install.">
+<meta name="theme-color" content="#eef1f4">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <style>
-  :root { --bg:#0d1117; --panel:#161b22; --line:#2a313c; --fg:#e6edf3; --dim:#9aa4af; --accent:#2ea043; --accent-hover:#3fb950; }
+  :root {
+    --paper:#eef1f4; --ink:#172033; --muted:#556074; --rule:#c9d0da; --well:#ffffff; --blue:#1f5bd6;
+    /* T568B wire colours, used only for the cable bar and the icon */
+    --w-orange:#f28c28; --w-green:#2e9e4f; --w-blue:#1f5bd6; --w-brown:#8a5a3b;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; -webkit-font-smoothing:antialiased; }
-  main { max-width:720px; margin:0 auto; padding:72px 24px 48px; }
-  h1 { font-size:44px; font-weight:700; letter-spacing:-0.02em; line-height:1.1; margin:0 0 12px; }
-  h2 { font-size:20px; font-weight:600; letter-spacing:-0.01em; margin:48px 0 14px; }
-  .lead { color:var(--dim); font-size:18px; margin:0 0 32px; }
-  .btn { display:inline-flex; align-items:center; gap:8px; background:var(--accent); color:#fff; font-weight:600; font-size:16px; padding:12px 24px; border-radius:10px; text-decoration:none; transition:background .15s, transform .15s; }
-  .btn:hover { background:var(--accent-hover); }
-  .btn:active { transform:translateY(1px); }
-  .btn svg { width:18px; height:18px; }
-  .small { color:var(--dim); font-size:14px; }
-  a { color:#58a6ff; text-decoration:none; }
-  a:hover { text-decoration:underline; }
-  .btn:hover { text-decoration:none; }
-  .label { color:var(--dim); font-size:14px; margin-top:16px; }
-  .cmd { display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 6px 6px 16px; margin:6px 0 0; }
-  .cmd code { flex:1; overflow-x:auto; white-space:nowrap; font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--fg); }
-  .cmd button { flex:none; background:transparent; border:1px solid var(--line); color:var(--fg); padding:6px 14px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; transition:background .15s, border-color .15s; }
-  .cmd button:hover { background:#21262d; border-color:#3d444d; }
-  .cmd button.done { color:var(--accent-hover); border-color:var(--accent); }
-  table { width:100%; border-collapse:collapse; font-size:15px; }
-  td { padding:12px 4px; border-bottom:1px solid var(--line); }
-  td:first-child { font-weight:600; width:120px; }
-  td a { display:inline-block; margin:3px 6px 3px 0; padding:6px 14px; border:1px solid var(--line); border-radius:8px; color:var(--fg); font-size:14px; font-weight:500; transition:background .15s, border-color .15s; }
-  td a:hover { background:#21262d; border-color:#3d444d; text-decoration:none; }
-  ul { padding-left:20px; }
-  li { margin:4px 0; }
-  p code, li code { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:1px 6px; font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
-  .demo { display:block; width:min(880px, calc(100vw - 32px)); height:auto; aspect-ratio:1058/766; margin:36px 0 0 50%; transform:translateX(-50%); border:1px solid var(--line); border-radius:12px; background:#11161d; box-shadow:0 12px 40px rgba(0,0,0,.45); }
-  footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--line); color:var(--dim); font-size:14px; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.6 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variation-settings:"wdth" 100; -webkit-font-smoothing:antialiased; }
+
+  /* Breakout grid: text sits in a 680px column, the demo spans wider. */
+  main { display:grid; grid-template-columns:[full-start] minmax(20px,1fr) [wide-start] minmax(0,140px) [text-start] min(680px,100% - 40px) [text-end] minmax(0,140px) [wide-end] minmax(20px,1fr) [full-end]; padding:72px 0 40px; }
+  main > * { grid-column:text; }
+  main > .wide { grid-column:wide; }
+
+  a { color:var(--blue); text-underline-offset:3px; text-decoration-thickness:1px; }
+  a:hover { text-decoration-thickness:2px; }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:3px; border-radius:4px; }
+
+  /* The one loud element: the wordmark and its cable. */
+  h1 { margin:0; font-size:clamp(64px,15vw,136px); line-height:.86; font-weight:900; font-variation-settings:"wdth" 125; letter-spacing:-.035em; }
+  .cable { display:flex; height:14px; margin:18px 0 32px; border-radius:7px; overflow:hidden; max-width:520px; }
+  .cable i { flex:1; transform-origin:left; }
+  .cable i:nth-child(1) { background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--w-orange) 5px 10px); }
+  .cable i:nth-child(2) { background:var(--w-orange); }
+  .cable i:nth-child(3) { background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--w-green) 5px 10px); }
+  .cable i:nth-child(4) { background:var(--w-blue); }
+  .cable i:nth-child(5) { background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--w-blue) 5px 10px); }
+  .cable i:nth-child(6) { background:var(--w-green); }
+  .cable i:nth-child(7) { background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--w-brown) 5px 10px); }
+  .cable i:nth-child(8) { background:var(--w-brown); }
+  @media (prefers-reduced-motion:no-preference) {
+    .cable i { animation:wire .5s cubic-bezier(.2,.7,.2,1) both; }
+    .cable i:nth-child(2) { animation-delay:.05s } .cable i:nth-child(3) { animation-delay:.1s } .cable i:nth-child(4) { animation-delay:.15s }
+    .cable i:nth-child(5) { animation-delay:.2s } .cable i:nth-child(6) { animation-delay:.25s } .cable i:nth-child(7) { animation-delay:.3s } .cable i:nth-child(8) { animation-delay:.35s }
+    @keyframes wire { from { transform:scaleX(0) } }
+  }
+
+  .lead { font-size:clamp(20px,2.6vw,24px); line-height:1.4; font-weight:600; margin:0 0 12px; max-width:30ch; }
+  .sub { color:var(--muted); margin:0 0 28px; max-width:56ch; }
+
+  .nw { white-space:nowrap; }
+
+  /* Install box: the page's main action, preset to the visitor's system. */
+  .install { background:var(--well); border:1px solid var(--rule); border-radius:12px; padding:8px 8px 16px; box-shadow:0 18px 40px -28px rgba(23,32,51,.45); }
+  .tabs { display:flex; gap:4px; padding:0 0 8px; }
+  .tabs button { font:inherit; font-size:15px; font-weight:600; color:var(--muted); background:transparent; border:0; border-radius:7px; padding:7px 14px; cursor:pointer; }
+  .tabs button:hover { color:var(--ink); background:var(--paper); }
+  .tabs button[aria-selected="true"] { color:#fff; background:var(--ink); }
+  .install .cmd { border-color:transparent; background:var(--paper); }
+  .install .hint { color:var(--muted); font-size:15px; margin:10px 8px 0; }
+  .install .hint a { font-weight:600; }
+  .phone-note { display:none; margin:0 0 14px; padding:12px 16px; border-left:3px solid var(--blue); background:var(--well); border-radius:0 8px 8px 0; }
+  .is-phone .phone-note { display:block; }
+
+  .demo { display:block; width:100%; height:auto; aspect-ratio:1058/766; margin:56px 0 0; border-radius:14px; background:#11161d; box-shadow:0 1px 0 #fff inset, 0 30px 60px -30px rgba(23,32,51,.55), 0 0 0 1px rgba(23,32,51,.12); }
+
+  h2 { font-size:26px; line-height:1.2; font-weight:800; font-variation-settings:"wdth" 112; letter-spacing:-.01em; margin:72px 0 16px; }
+  h3 { font-size:17px; font-weight:700; margin:0 0 2px; }
+  p { margin:0 0 14px; max-width:64ch; }
+
+  .cmd { display:flex; align-items:center; gap:8px; background:var(--well); border:1px solid var(--rule); border-radius:8px; padding:6px 6px 6px 16px; }
+  .cmd code { flex:1; min-width:0; overflow-wrap:anywhere; font:15px/1.6 var(--mono); color:var(--ink); padding:4px 0; }
+  .cmd button { flex:none; font:inherit; font-size:15px; font-weight:600; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:6px; padding:6px 14px; cursor:pointer; }
+  .cmd button:hover { border-color:var(--ink); }
+  .cmd button.done { background:var(--ink); border-color:var(--ink); color:#fff; }
+
+  .downloads { width:100%; border-collapse:collapse; }
+  .downloads th { text-align:left; font-weight:700; width:110px; padding:14px 8px 14px 0; vertical-align:top; }
+  .downloads td { padding:10px 0; }
+  .downloads tr + tr { border-top:1px solid var(--rule); }
+  .downloads a { display:inline-block; margin:4px 14px 4px 0; font-weight:600; }
+
+  .points { margin:0; padding:0; list-style:none; display:grid; gap:22px; }
+  .points p { color:var(--muted); margin:0; }
+
+  .keys { display:grid; grid-template-columns:max-content 1fr; gap:10px 20px; margin:0; align-items:baseline; }
+  .keys dt { white-space:nowrap; }
+  .keys dd { margin:0; color:var(--muted); }
+  kbd, p code, li code, dd code, dt code { font:14px var(--mono); background:var(--well); border:1px solid var(--rule); border-radius:5px; padding:1px 6px; color:var(--ink); }
+  kbd { border-bottom-width:2px; }
+
+  .aside { color:var(--muted); font-size:15px; }
+  footer { margin-top:80px; padding-top:20px; border-top:1px solid var(--rule); color:var(--muted); font-size:15px; }
+
+  @media (max-width:560px) {
+    main { padding-top:48px; }
+    .tabs button { flex:1; padding:8px 6px; }
+    .demo { margin-top:40px; border-radius:10px; }
+    .keys { grid-template-columns:1fr; gap:2px; }
+    .keys dd { margin-bottom:12px; }
+    .downloads th { width:84px; }
+  }
 </style>
 </head>
 <body>
 <main>
   <h1>lanchat</h1>
-  <p class="lead">Chat with everyone on the same Wi-Fi or hotspot, right in your terminal. No server, no account, no install. Share code, files and tokens, end-to-end encrypted with a room password.</p>
+  <div class="cable" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
-  <a class="btn" id="dl" href="https://github.com/Rahul-aithal/lanchat/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span>Download lanchat</span></a>
-  <p class="small" id="dlnote">Download it, then double-click it or run it from a terminal.</p>
+  <p class="lead">Chat with everyone on the same <span class="nw">Wi-Fi</span>, right in your terminal.</p>
+  <p class="sub">No server, no account. Everyone who types the same room password lands in the same encrypted room, ready to pass code, files and tokens around.</p>
 
-  <video class="demo" id="demo" src="demo.mp4" poster="demo-poster.png" width="1058" height="766" autoplay muted loop playsinline preload="metadata" aria-label="Demo: three people on the same Wi-Fi join an encrypted lanchat room, share a code snippet, copy it with /copy, and press the up arrow to edit and resend a message"></video>
+  <p class="phone-note">lanchat runs on Windows, macOS and Linux computers. Open this page on your laptop to install it.</p>
+  <div class="install">
+    <div class="tabs" role="tablist" aria-label="Your computer">
+      <button type="button" role="tab" id="tab-linux" aria-controls="panel-linux" aria-selected="true">Linux</button>
+      <button type="button" role="tab" id="tab-mac" aria-controls="panel-mac" aria-selected="false" tabindex="-1">macOS</button>
+      <button type="button" role="tab" id="tab-win" aria-controls="panel-win" aria-selected="false" tabindex="-1">Windows</button>
+    </div>
+    <div role="tabpanel" id="panel-linux" aria-labelledby="tab-linux">
+      <div class="cmd"><code>curl -fsSL https://lanchat.devaithal.tech/install.sh | sh</code><button type="button">Copy</button></div>
+      <p class="hint">Paste this into a terminal, then run <code>lanchat</code>. Prefer the file? <a data-file="linux" href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-amd64">Download it for Linux</a>.</p>
+    </div>
+    <div role="tabpanel" id="panel-mac" aria-labelledby="tab-mac" hidden>
+      <div class="cmd"><code>curl -fsSL https://lanchat.devaithal.tech/install.sh | sh</code><button type="button">Copy</button></div>
+      <p class="hint">Paste this into Terminal, then run <code>lanchat</code>. Prefer the file? <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-arm64">Download it for Apple Silicon</a> or <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-amd64">Intel</a>.</p>
+    </div>
+    <div role="tabpanel" id="panel-win" aria-labelledby="tab-win" hidden>
+      <div class="cmd"><code>irm https://lanchat.devaithal.tech/install.ps1 | iex</code><button type="button">Copy</button></div>
+      <p class="hint">Paste this into PowerShell, then run <code>lanchat</code>. Prefer the file? <a data-file="win" href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-amd64.exe">Download it for Windows</a> and double-click it.</p>
+    </div>
+  </div>
 
-  <h2>Install with one command</h2>
-  <div class="label">Linux / macOS</div>
-  <div class="cmd"><code>curl -fsSL https://lanchat.devaithal.tech/install.sh | sh</code><button>Copy</button></div>
-  <div class="label">Windows (PowerShell)</div>
-  <div class="cmd"><code>irm https://lanchat.devaithal.tech/install.ps1 | iex</code><button>Copy</button></div>
+  <video class="demo wide" id="demo" src="demo.mp4" poster="demo-poster.png" width="1058" height="766" autoplay muted loop playsinline preload="metadata" aria-label="Demo: three people on the same Wi-Fi join an encrypted lanchat room, share a code snippet, copy it with /copy, and press the up arrow to edit and resend a message"></video>
 
   <h2>All downloads</h2>
-  <table>
-    <tr><td>Windows</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-amd64.exe">x64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-arm64.exe">ARM</a></td></tr>
-    <tr><td>macOS</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-arm64">Apple Silicon (M1 and later)</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-amd64">Intel</a></td></tr>
-    <tr><td>Linux</td><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-amd64">x86-64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-arm64">ARM64 (Raspberry Pi)</a></td></tr>
+  <table class="downloads">
+    <tr><th scope="row">Windows</th><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-amd64.exe">x64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-windows-arm64.exe">ARM</a></td></tr>
+    <tr><th scope="row">macOS</th><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-arm64">Apple Silicon (M1 and later)</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-darwin-amd64">Intel</a></td></tr>
+    <tr><th scope="row">Linux</th><td><a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-amd64">x86-64</a> <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/lanchat-linux-arm64">ARM64 (Raspberry Pi)</a></td></tr>
   </table>
-  <p class="small">Verify downloads with <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/checksums.txt">checksums.txt</a>.</p>
+  <p class="aside">Check your download against <a href="https://github.com/Rahul-aithal/lanchat/releases/latest/download/checksums.txt">checksums.txt</a>.</p>
 
-  <h2>How to use it</h2>
-  <ul>
-    <li>Run <code>lanchat</code>, then type your name and a room password.</li>
-    <li>Everyone on the same network who uses the same password joins the same encrypted room automatically.</li>
-    <li>Paste code with <code>```</code> blocks for highlighting. Use <code>/send file</code>, <code>/copy</code> and <code>/save</code>, or <code>/help</code> for everything else.</li>
-    <li>Press <code>↑</code> to bring back your last message, then edit it or send it again.</li>
-    <li>Type <code>/stats</code> to see lanchat's CPU, memory and network usage. Wide terminals also show it live in the sidebar.</li>
+  <h2>How it works</h2>
+  <ul class="points">
+    <li><h3>It finds people by itself</h3><p>Every copy of lanchat on the network announces itself every two seconds. If the <span class="nw">Wi-Fi</span> filters those announcements, it checks the addresses around you directly.</p></li>
+    <li><h3>Nothing goes through a server</h3><p>Everyone connects straight to everyone else. Close the window and the conversation is gone.</p></li>
+    <li><h3>The password is the room</h3><p>Messages are encrypted with a key made from the room password, so people with a different password can't read them or even join.</p></li>
   </ul>
+
+  <h2>Using it</h2>
+  <dl class="keys">
+    <dt><kbd>Enter</kbd></dt><dd>Send. <kbd>Ctrl</kbd>+<kbd>J</kbd> adds a new line.</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Bring back an earlier message to edit it or send it again.</dd>
+    <dt><code>```</code></dt><dd>Wrap code in fences for syntax highlighting.</dd>
+    <dt><code>/copy</code></dt><dd>Copy the code from the latest message. <code>/save</code> writes it to a file.</dd>
+    <dt><code>/send file</code></dt><dd>Share a text file up to 1 MB.</dd>
+    <dt><code>/stats</code></dt><dd>Show lanchat's CPU, memory and network use. Wide terminals show it live in the sidebar.</dd>
+    <dt><code>/help</code></dt><dd>Everything else.</dd>
+  </dl>
+
+  <h2>If nobody shows up</h2>
+  <p>Check that everyone typed the same room password; the top bar shows the room. On Windows, allow lanchat through the firewall on <i>Private networks</i>, and on <i>Public networks</i> too if Windows marked your <span class="nw">Wi-Fi</span> as public. Guest and campus <span class="nw">Wi-Fi</span> sometimes stop devices from reaching each other at all; a phone hotspot works instead. lanchat explains all of this in the chat if it's still alone after 15 seconds.</p>
 
   <h2>Updating</h2>
   <p>lanchat tells you in the chat when a new version is out. Quit, then run:</p>
-  <div class="cmd"><code>lanchat --update</code><button>Copy</button></div>
-  <p class="small">It downloads the right file for your computer, checks it against the release checksums, and replaces itself. Running the install command again works too. Versions older than 1.2.0 can't update themselves, so reinstall those once.</p>
-  <p class="small"><b>macOS:</b> if a downloaded file won't open, run <code>chmod +x lanchat-darwin-* &amp;&amp; xattr -d com.apple.quarantine lanchat-darwin-*</code>. The install command does this for you.<br>
-  <b>Windows:</b> allow lanchat on <i>Private networks</i> when the firewall asks.</p>
+  <div class="cmd"><code>lanchat --update</code><button type="button">Copy</button></div>
+  <p class="aside" style="margin-top:12px">It downloads the right file for your computer, checks it against the release checksums, and replaces itself. Running the install command again works too. Versions older than 1.2.0 can't update themselves, so reinstall those once.</p>
+  <p class="aside">On macOS, if a downloaded file won't open, run <code>chmod +x lanchat-darwin-* &amp;&amp; xattr -d com.apple.quarantine lanchat-darwin-*</code>. The install command does this for you.</p>
 
-  <footer>Open source on <a href="https://github.com/Rahul-aithal/lanchat">GitHub</a>.</footer>
+  <footer>lanchat is open source on <a href="https://github.com/Rahul-aithal/lanchat">GitHub</a>.</footer>
 </main>
 <script>
-  const base = "https://github.com/Rahul-aithal/lanchat/releases/latest/download/";
+  // Preselect the visitor's system and point the direct-download links at
+  // the right architecture.
   const ua = navigator.userAgent, plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
   const arm = /arm|aarch64/i.test(ua + plat);
-  let file = null, name = "";
-  if (/Win/i.test(plat + ua)) { file = arm ? "lanchat-windows-arm64.exe" : "lanchat-windows-amd64.exe"; name = "Windows"; }
-  else if (/Mac/i.test(plat + ua)) { file = "lanchat-darwin-arm64"; name = "macOS"; } // browsers report Intel on all Macs; most are Apple Silicon now
-  else if (/Linux/i.test(plat + ua) && !/Android/i.test(ua)) { file = arm ? "lanchat-linux-arm64" : "lanchat-linux-amd64"; name = "Linux"; }
-  if (file) {
-    const a = document.getElementById("dl");
-    a.href = base + file; a.querySelector("span").textContent = "Download for " + name;
-    document.getElementById("dlnote").innerHTML = (name === "Windows" ? "Double-click it" : "Make it executable (<code>chmod +x " + file + "</code>) and run it") + ". Other systems are listed below.";
+  const base = "https://github.com/Rahul-aithal/lanchat/releases/latest/download/";
+  if (arm) {
+    document.querySelector('[data-file="linux"]').href = base + "lanchat-linux-arm64";
+    document.querySelector('[data-file="win"]').href = base + "lanchat-windows-arm64.exe";
   }
+  if (/Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(plat) && navigator.maxTouchPoints > 1)) {
+    document.documentElement.classList.add("is-phone");
+  }
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function select(tab, focus) {
+    tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (step) { e.preventDefault(); select(tabs[(i + step + tabs.length) % tabs.length], true); }
+      else if (e.key === "Home") { e.preventDefault(); select(tabs[0], true); }
+      else if (e.key === "End") { e.preventDefault(); select(tabs[tabs.length - 1], true); }
+    });
+  });
+  if (/Win/i.test(plat + ua)) select(document.getElementById("tab-win"));
+  else if (/Mac|iPhone|iPad/i.test(plat + ua)) select(document.getElementById("tab-mac"));
   // Respect reduced-motion: no autoplay, let people start the demo themselves.
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const v = document.getElementById("demo");
