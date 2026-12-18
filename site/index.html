@@ -35,6 +35,7 @@
   ul { padding-left:20px; }
   li { margin:4px 0; }
   p code, li code { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:1px 6px; font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  .demo { display:block; width:min(880px, calc(100vw - 32px)); height:auto; aspect-ratio:1058/766; margin:36px 0 0 50%; transform:translateX(-50%); border:1px solid var(--line); border-radius:12px; background:#11161d; box-shadow:0 12px 40px rgba(0,0,0,.45); }
   footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--line); color:var(--dim); font-size:14px; }
 </style>
 </head>
@@ -45,6 +46,8 @@
 
   <a class="btn" id="dl" href="https://github.com/Rahul-aithal/lanchat/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span>Download lanchat</span></a>
   <p class="small" id="dlnote">Download it, then double-click it or run it from a terminal.</p>
+
+  <video class="demo" id="demo" src="demo.mp4" poster="demo-poster.png" width="1058" height="766" autoplay muted loop playsinline preload="metadata" aria-label="Demo: three people on the same Wi-Fi join an encrypted lanchat room, share a code snippet, copy it with /copy, and press the up arrow to edit and resend a message"></video>
 
   <h2>Install with one command</h2>
   <div class="label">Linux / macOS</div>
@@ -65,6 +68,7 @@
     <li>Run <code>lanchat</code>, then type your name and a room password.</li>
     <li>Everyone on the same network who uses the same password joins the same encrypted room automatically.</li>
     <li>Paste code with <code>```</code> blocks for highlighting. Use <code>/send file</code>, <code>/copy</code> and <code>/save</code>, or <code>/help</code> for everything else.</li>
+    <li>Press <code>↑</code> to bring back your last message, then edit it or send it again.</li>
     <li>Type <code>/stats</code> to see lanchat's CPU, memory and network usage. Wide terminals also show it live in the sidebar.</li>
   </ul>
 
@@ -89,6 +93,11 @@
     const a = document.getElementById("dl");
     a.href = base + file; a.querySelector("span").textContent = "Download for " + name;
     document.getElementById("dlnote").innerHTML = (name === "Windows" ? "Double-click it" : "Make it executable (<code>chmod +x " + file + "</code>) and run it") + ". Other systems are listed below.";
+  }
+  // Respect reduced-motion: no autoplay, let people start the demo themselves.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const v = document.getElementById("demo");
+    v.removeAttribute("autoplay"); v.pause(); v.controls = true;
   }
   // The async clipboard API can be missing, denied or hang (embedded browsers,
   // some privacy settings), so fall back to the classic copy command.
