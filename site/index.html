@@ -33,7 +33,8 @@
   :focus-visible { outline:3px solid var(--blue); outline-offset:3px; border-radius:4px; }
 
   /* The one loud element: the wordmark and its cable. */
-  h1 { margin:0; font-size:clamp(64px,15vw,136px); line-height:.86; font-weight:900; font-variation-settings:"wdth" 125; letter-spacing:-.035em; }
+  h1 { display:flex; align-items:center; gap:.16em; margin:0; font-size:clamp(56px,14vw,116px); line-height:.86; font-weight:900; font-variation-settings:"wdth" 125; letter-spacing:-.035em; }
+  h1 svg { width:.82em; height:.82em; flex:none; margin-top:.1em; }
   .cable { display:flex; height:14px; margin:18px 0 32px; border-radius:7px; overflow:hidden; max-width:520px; }
   .cable i { flex:1; transform-origin:left; }
   .cable i:nth-child(1) { background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--w-orange) 5px 10px); }
@@ -110,7 +111,7 @@
 </head>
 <body>
 <main>
-  <h1>lanchat</h1>
+  <h1><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect x="40" y="48" width="432" height="344" rx="96" fill="#172033"/><path d="M112 380 96 470 208 380z" fill="#172033"/><path d="M112 124h288v148h-80v52H192v-52h-80z" fill="#fff"/><rect x="144" y="124" width="38" height="72" fill="#f28c28"/><rect x="206" y="124" width="38" height="72" fill="#2e9e4f"/><rect x="268" y="124" width="38" height="72" fill="#1f5bd6"/><rect x="330" y="124" width="38" height="72" fill="#8a5a3b"/></svg>lanchat</h1>
   <div class="cable" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
   <p class="lead">Chat with everyone on the same <span class="nw">Wi-Fi</span>, right in your terminal.</p>
